@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>RaceCoach — Relatório de Volta</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #111;
+    background: #fff;
+    padding: 16px 20px;
+  }
+  h1 { font-size: 16px; font-weight: bold; margin-bottom: 2px; }
+  .subtitle { color: #555; margin-bottom: 12px; font-size: 10px; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+    border: 1px solid #999;
+    padding: 8px;
+  }
+  .meta-item label { display: block; font-size: 9px; color: #777; text-transform: uppercase; }
+  .meta-item span  { font-size: 13px; font-weight: bold; }
+  .lap-time { font-size: 20px !important; color: #000; }
+
+  h2 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #333;
+    margin: 10px 0 4px 0;
+    padding-bottom: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 4px;
+  }
+  th {
+    font-size: 9px;
+    text-transform: uppercase;
+    text-align: center;
+    background: #eee;
+    border: 1px solid #bbb;
+    padding: 2px 4px;
+  }
+  td {
+    text-align: center;
+    border: 1px solid #ccc;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  td.label { text-align: left; font-weight: bold; background: #f5f5f5; }
+  .wheel-header { background: #ddd; font-weight: bold; }
+
+  .ai-box {
+    border: 1px solid #555;
+    padding: 8px;
+    margin-top: 6px;
+    white-space: pre-wrap;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .ai-meta { font-size: 9px; color: #777; margin-bottom: 4px; }
+  .no-data { color: #aaa; font-style: italic; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  #loading { text-align: center; padding: 40px; font-size: 14px; color: #555; }
+  #content { display: none; }
+
+  @media print {
+    body { padding: 8px 12px; font-size: 10px; }
+    h1 { font-size: 14px; }
+    .meta-item span { font-size: 12px; }
+    .lap-time { font-size: 17px !important; }
+    @page { margin: 10mm; size: A4; }
+    .no-print { display: none; }
+    h2 { break-after: avoid; }
+    table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">Carregando dados da volta…</div>
+<div id="content">
+  <div class="no-print" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;">
+    <button onclick="window.print()" style="padding:6px 16px;cursor:pointer;font-size:12px;">
+      Imprimir / Exportar PDF (Ctrl+P)
+    </button>
+    <span style="font-size:10px;color:#777;">Dica: no diálogo de impressão selecione "Salvar como PDF" e layout Retrato/A4</span>
+  </div>
+
+  <h1>RaceCoach — Relatório de Volta</h1>
+  <div class="subtitle" id="subtitle"></div>
+
+  <!-- Meta -->
+  <div class="meta-grid">
+    <div class="meta-item"><label>Carro</label><span id="m-car">—</span></div>
+    <div class="meta-item"><label>Pista</label><span id="m-track">—</span></div>
+    <div class="meta-item"><label>Sessão</label><span id="m-date">—</span></div>
+    <div class="meta-item"><label>Volta</label><span id="m-lap">—</span></div>
+    <div class="meta-item" style="grid-column:span 2"><label>Tempo de volta</label><span id="m-time" class="lap-time">—</span></div>
+    <div class="meta-item"><label>Pontos gravados</label><span id="m-pts">—</span></div>
+    <div class="meta-item"><label>Modelo AI</label><span id="m-model">—</span></div>
+  </div>
+
+  <!-- Velocidade & G-forces -->
+  <h2>Velocidade &amp; G-Forces</h2>
+  <table>
+    <tr>
+      <th class="wheel-header">Canal</th>
+      <th>Mínimo</th><th>Máximo</th><th>Média</th><th>Unidade</th>
+    </tr>
+    <tr><td class="label">Velocidade</td><td id="spd-min"></td><td id="spd-max"></td><td id="spd-avg"></td><td>km/h</td></tr>
+    <tr><td class="label">G Lateral</td><td id="glat-min"></td><td id="glat-max"></td><td id="glat-avg"></td><td>G</td></tr>
+    <tr><td class="label">G Longitudinal</td><td id="glon-min"></td><td id="glon-max"></td><td id="glon-avg"></td><td>G</td></tr>
+    <tr><td class="label">Yaw Rate</td><td id="yaw-min"></td><td id="yaw-max"></td><td id="yaw-avg"></td><td>rad/s</td></tr>
+    <tr><td class="label">RPM</td><td id="rpm-min"></td><td id="rpm-max"></td><td id="rpm-avg"></td><td>rpm</td></tr>
+  </table>
+
+  <!-- Entradas do Piloto -->
+  <h2>Entradas do Piloto</h2>
+  <table>
+    <tr><th class="wheel-header">Canal</th><th>Mínimo</th><th>Máximo</th><th>Média</th><th>Unidade</th></tr>
+    <tr><td class="label">Acelerador</td><td id="thr-min"></td><td id="thr-max"></td><td id="thr-avg"></td><td>%</td></tr>
+    <tr><td class="label">Freio</td><td id="brk-min"></td><td id="brk-max"></td><td id="brk-avg"></td><td>%</td></tr>
+    <tr><td class="label">Embreagem</td><td id="clt-min"></td><td id="clt-max"></td><td id="clt-avg"></td><td>%</td></tr>
+    <tr><td class="label">Volante</td><td id="str-min"></td><td id="str-max"></td><td id="str-avg"></td><td>norm</td></tr>
+    <tr><td class="label">Brake Bias</td><td id="bb-min"></td><td id="bb-max"></td><td id="bb-avg"></td><td>%</td></tr>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <!-- Temperatura Pneus -->
+      <h2>Temperatura dos Pneus</h2>
+      <table>
+        <tr><th>Roda</th><th>Inner Avg (°C)</th><th>Outer Avg (°C)</th><th>Inner Max</th><th>Outer Max</th></tr>
+        <tr><td class="label">FL</td><td id="ti-fl"></td><td id="to-fl"></td><td id="ti-fl-max"></td><td id="to-fl-max"></td></tr>
+        <tr><td class="label">FR</td><td id="ti-fr"></td><td id="to-fr"></td><td id="ti-fr-max"></td><td id="to-fr-max"></td></tr>
+        <tr><td class="label">RL</td><td id="ti-rl"></td><td id="to-rl"></td><td id="ti-rl-max"></td><td id="to-rl-max"></td></tr>
+        <tr><td class="label">RR</td><td id="ti-rr"></td><td id="to-rr"></td><td id="ti-rr-max"></td><td id="to-rr-max"></td></tr>
+      </table>
+    </div>
+    <div>
+      <!-- Pressão & Desgaste -->
+      <h2>Pressão &amp; Desgaste</h2>
+      <table>
+        <tr><th>Roda</th><th>Pressão Avg (PSI)</th><th>Desgaste Max (%)</th><th>Sujeira Avg</th></tr>
+        <tr><td class="label">FL</td><td id="pr-fl"></td><td id="wr-fl"></td><td id="dr-fl"></td></tr>
+        <tr><td class="label">FR</td><td id="pr-fr"></td><td id="wr-fr"></td><td id="dr-fr"></td></tr>
+        <tr><td class="label">RL</td><td id="pr-rl"></td><td id="wr-rl"></td><td id="dr-rl"></td></tr>
+        <tr><td class="label">RR</td><td id="pr-rr"></td><td id="wr-rr"></td><td id="dr-rr"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <!-- Freios -->
+      <h2>Temperatura dos Freios</h2>
+      <table>
+        <tr><th>Roda</th><th>Média (°C)</th><th>Máximo (°C)</th></tr>
+        <tr><td class="label">FL</td><td id="bk-fl-avg"></td><td id="bk-fl-max"></td></tr>
+        <tr><td class="label">FR</td><td id="bk-fr-avg"></td><td id="bk-fr-max"></td></tr>
+        <tr><td class="label">RL</td><td id="bk-rl-avg"></td><td id="bk-rl-max"></td></tr>
+        <tr><td class="label">RR</td><td id="bk-rr-avg"></td><td id="bk-rr-max"></td></tr>
+      </table>
+    </div>
+    <div>
+      <!-- Slip Ratio -->
+      <h2>Slip Ratio por Roda</h2>
+      <table>
+        <tr><th>Roda</th><th>Média</th><th>Máximo</th></tr>
+        <tr><td class="label">FL</td><td id="sl-fl-avg"></td><td id="sl-fl-max"></td></tr>
+        <tr><td class="label">FR</td><td id="sl-fr-avg"></td><td id="sl-fr-max"></td></tr>
+        <tr><td class="label">RL</td><td id="sl-rl-avg"></td><td id="sl-rl-max"></td></tr>
+        <tr><td class="label">RR</td><td id="sl-rr-avg"></td><td id="sl-rr-max"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Carga nas Rodas / Transferência de Peso -->
+  <h2>Carga nas Rodas &amp; Transferência de Peso</h2>
+  <table>
+    <tr><th>Roda</th><th>Carga Média (N)</th><th>Carga Máx (N)</th><th>Carga Mín (N)</th></tr>
+    <tr><td class="label">FL</td><td id="wl-fl-avg"></td><td id="wl-fl-max"></td><td id="wl-fl-min"></td></tr>
+    <tr><td class="label">FR</td><td id="wl-fr-avg"></td><td id="wl-fr-max"></td><td id="wl-fr-min"></td></tr>
+    <tr><td class="label">RL</td><td id="wl-rl-avg"></td><td id="wl-rl-max"></td><td id="wl-rl-min"></td></tr>
+    <tr><td class="label">RR</td><td id="wl-rr-avg"></td><td id="wl-rr-max"></td><td id="wl-rr-min"></td></tr>
+    <tr><td class="label" colspan="1">Transf. Lateral Máx</td><td id="wt-lat" colspan="3"></td></tr>
+    <tr><td class="label" colspan="1">Transf. Longitudinal Máx</td><td id="wt-lon" colspan="3"></td></tr>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <!-- Suspensão -->
+      <h2>Suspensão &amp; Altura</h2>
+      <table>
+        <tr><th>Canal</th><th>Média</th><th>Mín</th><th>Máx</th><th>Un.</th></tr>
+        <tr><td class="label">Susp FL</td><td id="su-fl-avg"></td><td id="su-fl-min"></td><td id="su-fl-max"></td><td>mm</td></tr>
+        <tr><td class="label">Susp FR</td><td id="su-fr-avg"></td><td id="su-fr-min"></td><td id="su-fr-max"></td><td>mm</td></tr>
+        <tr><td class="label">Susp RL</td><td id="su-rl-avg"></td><td id="su-rl-min"></td><td id="su-rl-max"></td><td>mm</td></tr>
+        <tr><td class="label">Susp RR</td><td id="su-rr-avg"></td><td id="su-rr-min"></td><td id="su-rr-max"></td><td>mm</td></tr>
+        <tr><td class="label">Ride Frente</td><td id="rf-avg"></td><td id="rf-min"></td><td id="rf-max"></td><td>mm</td></tr>
+        <tr><td class="label">Ride Trás</td><td id="rr-avg"></td><td id="rr-min"></td><td id="rr-max"></td><td>mm</td></tr>
+        <tr><td class="label">CG Height</td><td id="cg-avg"></td><td id="cg-min"></td><td id="cg-max"></td><td>m</td></tr>
+      </table>
+    </div>
+    <div>
+      <!-- Motor & Ambiente -->
+      <h2>Motor &amp; Ambiente</h2>
+      <table>
+        <tr><th>Canal</th><th>Média</th><th>Máximo</th><th>Unidade</th></tr>
+        <tr><td class="label">Turbo</td><td id="tb-avg"></td><td id="tb-max"></td><td>bar</td></tr>
+        <tr><td class="label">Combustível</td><td id="fu-avg"></td><td id="fu-min"></td><td>L</td></tr>
+        <tr><td class="label">Temp Ar</td><td id="at-avg"></td><td id="at-max"></td><td>°C</td></tr>
+        <tr><td class="label">Temp Pista</td><td id="rt-avg"></td><td id="rt-max"></td><td>°C</td></tr>
+        <tr><td class="label">Aderência Pista</td><td id="sg-avg"></td><td id="sg-max"></td><td>coef</td></tr>
+        <tr><td class="label">Velocidade Vento</td><td id="ws-avg"></td><td id="ws-max"></td><td>m/s</td></tr>
+        <tr><td class="label">Dir. Vento</td><td id="wd-avg"></td><td id="wd-max"></td><td>graus</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- AI Insight -->
+  <h2>Análise AI Coach — qwen2.5:3b</h2>
+  <div id="ai-section">
+    <div class="no-data">Nenhum insight disponível para esta volta.</div>
+  </div>
+
+  <div style="margin-top:12px;font-size:9px;color:#aaa;text-align:right;">
+    Gerado por RaceCoach · <span id="gen-time"></span>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const session = params.get('session') || '';
+const lap     = parseInt(params.get('lap')  || '1');
+
+const B = 'http://localhost:8765';
+
+function fmt(v, dec=1) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return Number(v).toFixed(dec);
+}
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function mn(arr)  { return arr.length ? Math.min(...arr) : 0; }
+function mx(arr)  { return arr.length ? Math.max(...arr) : 0; }
+function set(id, val, dec=1) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = fmt(val, dec);
+}
+
+function fmtMs(ms) {
+  if (!ms || ms <= 0) return '--:--.---';
+  const m = Math.floor(ms / 60000);
+  const s = ((ms % 60000) / 1000).toFixed(3).padStart(6,'0');
+  return `${m}:${s}`;
+}
+
+async function load() {
+  try {
+    const [lapsRes, chRes, phRes, aiRes] = await Promise.all([
+      fetch(`${B}/api/laps?session=${encodeURIComponent(session)}`),
+      fetch(`${B}/api/channels?session=${encodeURIComponent(session)}&lap=${lap}`),
+      fetch(`${B}/api/physics?session=${encodeURIComponent(session)}&lap=${lap}`).catch(()=>null),
+      fetch(`${B}/api/ai/insights?session=${encodeURIComponent(session)}&lap=${lap}`).catch(()=>null),
+    ]);
+
+    const lapsData = await lapsRes.json();
+    const ch       = await chRes.json();
+    const ph       = phRes && phRes.ok ? await phRes.json() : null;
+    const ai       = aiRes && aiRes.ok ? await aiRes.json() : [];
+
+    // Meta
+    const lapInfo = (lapsData.laps || []).find(l => l.lap === lap);
+    const parts   = session.split('/');
+    document.getElementById('m-car').textContent   = parts[1] || session;
+    document.getElementById('m-track').textContent = parts[0] || session;
+    document.getElementById('m-date').textContent  = parts[2] ? parts[2].replace(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/, '$3/$2/$1 $4:$5') : '—';
+    document.getElementById('m-lap').textContent   = lap;
+    document.getElementById('m-time').textContent  = lapInfo ? lapInfo.time_str : '—';
+    document.getElementById('m-pts').textContent   = ch.points || '—';
+    document.getElementById('subtitle').textContent = `${parts[1] || ''} · ${parts[0] || ''} · Volta ${lap}`;
+    document.title = `RaceCoach · Volta ${lap} · ${parts[1]||''}`;
+
+    // Speed & G-forces
+    set('spd-min', mn(ch.speed), 0); set('spd-max', mx(ch.speed), 0); set('spd-avg', avg(ch.speed), 1);
+    set('glat-min', mn(ch.g_lat), 3); set('glat-max', mx(ch.g_lat), 3); set('glat-avg', avg(ch.g_lat), 3);
+    set('glon-min', mn(ch.g_long), 3); set('glon-max', mx(ch.g_long), 3); set('glon-avg', avg(ch.g_long), 3);
+    set('rpm-min', mn(ch.rpm), 0); set('rpm-max', mx(ch.rpm), 0); set('rpm-avg', avg(ch.rpm), 0);
+
+    // Entradas
+    const thr100 = ch.throttle; // already % from API
+    const brk100 = ch.brake;
+    const clt100 = (ch.clutch||[]).map(v=>v*100);
+    set('thr-min', mn(thr100),1); set('thr-max', mx(thr100),1); set('thr-avg', avg(thr100),1);
+    set('brk-min', mn(brk100),1); set('brk-max', mx(brk100),1); set('brk-avg', avg(brk100),1);
+    set('clt-min', mn(clt100),1); set('clt-max', mx(clt100),1); set('clt-avg', avg(clt100),1);
+    set('str-min', mn(ch.steer),3); set('str-max', mx(ch.steer),3); set('str-avg', avg(ch.steer),3);
+
+    if (ph) {
+      // Yaw
+      const yaw = ph.yaw_rate || [];
+      set('yaw-min', mn(yaw),3); set('yaw-max', mx(yaw),3); set('yaw-avg', avg(yaw),3);
+
+      // Brake bias
+      const bb = ph.brake_bias || [];
+      set('bb-min', mn(bb),1); set('bb-max', mx(bb),1); set('bb-avg', avg(bb),1);
+
+      // Tyre temps
+      const wheels = ['fl','fr','rl','rr'];
+      wheels.forEach(w => {
+        const ti = ph[`ti_${w}`]||[], to = ph[`to_${w}`]||[];
+        set(`ti-${w}`, avg(ti),1); set(`to-${w}`, avg(to),1);
+        set(`ti-${w}-max`, mx(ti),1); set(`to-${w}-max`, mx(to),1);
+      });
+
+      // Pressure / Wear / Dirty
+      wheels.forEach(w => {
+        set(`pr-${w}`, avg(ph[`press_${w}`]||[]),1);
+        set(`wr-${w}`, mx(ph[`wear_${w}`]||[])*100,1);
+        set(`dr-${w}`, avg(ph[`dirty_${w}`]||[]),3);
+      });
+
+      // Brake temps
+      wheels.forEach(w => {
+        const bk = ph[`bkt_${w}`]||[];
+        set(`bk-${w}-avg`, avg(bk),0); set(`bk-${w}-max`, mx(bk),0);
+      });
+
+      // Slip
+      wheels.forEach(w => {
+        const sl = ph[`slip_${w}`]||[];
+        set(`sl-${w}-avg`, avg(sl),4); set(`sl-${w}-max`, mx(sl),4);
+      });
+
+      // Wheel loads
+      wheels.forEach(w => {
+        const wl = ph[`wl_${w}`]||[];
+        set(`wl-${w}-avg`, avg(wl),0); set(`wl-${w}-max`, mx(wl),0); set(`wl-${w}-min`, mn(wl),0);
+      });
+      // Weight transfer
+      const wl_fl = ph.wl_fl||[], wl_fr = ph.wl_fr||[], wl_rl = ph.wl_rl||[], wl_rr = ph.wl_rr||[];
+      const lat_t = wl_fl.map((_,i) => Math.abs((wl_fl[i]||0) - (wl_fr[i]||0)));
+      const lon_t = wl_fl.map((_,i) => Math.abs((wl_fl[i]||0) - (wl_rl[i]||0)));
+      set('wt-lat', mx(lat_t), 0); set('wt-lon', mx(lon_t), 0);
+
+      // Suspension (convert m to mm)
+      ['fl','fr','rl','rr'].forEach(w => {
+        const su = (ph[`susp_${w}`]||[]).map(v=>v*1000);
+        set(`su-${w}-avg`, avg(su),2); set(`su-${w}-min`, mn(su),2); set(`su-${w}-max`, mx(su),2);
+      });
+      const rf = (ph.ride_f||[]).map(v=>v*1000), rr2 = (ph.ride_r||[]).map(v=>v*1000);
+      const cg = ph.cg_h||[];
+      set('rf-avg', avg(rf),2); set('rf-min', mn(rf),2); set('rf-max', mx(rf),2);
+      set('rr-avg', avg(rr2),2); set('rr-min', mn(rr2),2); set('rr-max', mx(rr2),2);
+      set('cg-avg', avg(cg),3); set('cg-min', mn(cg),3); set('cg-max', mx(cg),3);
+
+      // Motor & Ambiente
+      set('tb-avg', avg(ph.turbo||[]),3); set('tb-max', mx(ph.turbo||[]),3);
+      set('fu-avg', avg(ph.fuel||[]),2); set('fu-min', mn(ph.fuel||[]),2);
+      set('at-avg', avg(ph.air_temp||[]),1); set('at-max', mx(ph.air_temp||[]),1);
+      set('rt-avg', avg(ph.road_temp||[]),1); set('rt-max', mx(ph.road_temp||[]),1);
+      set('sg-avg', avg(ph.surf_grip||[]),3); set('sg-max', mx(ph.surf_grip||[]),3);
+      set('ws-avg', avg(ph.wind_spd||[]),1); set('ws-max', mx(ph.wind_spd||[]),1);
+      set('wd-avg', avg(ph.wind_dir||[]),0); set('wd-max', mx(ph.wind_dir||[]),0);
+    }
+
+    // AI Insight
+    const aiSection = document.getElementById('ai-section');
+    if (ai && ai.length > 0) {
+      const ins = ai[0];
+      document.getElementById('m-model').textContent = ins.model || '—';
+      aiSection.innerHTML = `
+        <div class="ai-meta">Modelo: ${ins.model} · Gerado em: ${ins.created_at}</div>
+        <div class="ai-box">${ins.insight}</div>`;
+    }
+
+    document.getElementById('gen-time').textContent = new Date().toLocaleString('pt-BR');
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+
+  } catch(e) {
+    document.getElementById('loading').textContent = 'Erro ao carregar dados: ' + e.message;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

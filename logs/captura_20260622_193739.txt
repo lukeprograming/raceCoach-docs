@@ -1,0 +1,44 @@
+============================================================
+  RACECOACH — SESSAO DE CAPTURA DE DADOS
+  Inicio: 22/06/2026 19:37:39
+============================================================
+
+=== MAPA DE CAMPOS (primeiro pacote) ===
+Total de campos recebidos: 2
+
+  [OK  ]  speed                    : 100
+  [OK  ]  rpm                      : 5000
+
+============================================================
+  LINHA DO TEMPO
+============================================================
+
+
+============================================================
+  RESUMO DA SESSAO
+============================================================
+
+Duracao:                  0m 46s
+Total de pacotes:         1
+Taxa media:               0.0 pkt/s
+
+--- PERFORMANCE ---
+Velocidade maxima:        100.0 km/h
+RPM maximo:               5000
+Throttle maximo:          0.0%
+Freio maximo:             0.0%
+G-Force lateral max:      0.00 G
+G-Force longitudinal max: 0.00 G
+
+--- TEMPOS DE VOLTA ---
+Ultima volta:             --:--.---
+Melhor volta:             --:--.---
+
+--- CAMPOS CONFIRMADOS COMO FUNCIONAIS ---
+  [OK]   rpm
+  [OK]   speed
+
+--- CAMPOS QUE RETORNARAM NULL (nao disponivel ou nao suportado) ---
+
+Encerrado em: 22/06/2026 19:38:26
+============================================================

@@ -1,0 +1,503 @@
+================================================================================
+  RACECOACH — DOCUMENTAÇÃO COMPLETA DA SESSÃO DE DESENVOLVIMENTO
+  Data: 22/06/2026
+  Objetivo: Captura de telemetria do Assetto Corsa no Linux via pipeline UDP
+================================================================================
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. PROBLEMA INICIAL — G29 SENDO DETECTADO COMO MOUSE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SINTOMA:
+  O volante Logitech G29 estava sendo reconhecido pelo Linux como mouse,
+  causando o cursor do sistema se mover ao girar o volante.
+
+CAUSA:
+  O kernel do Linux usa udev para classificar dispositivos de entrada.
+  O G29 possui VendorID=046D e ProductID=C24F. Sem uma regra específica,
+  o udev o classificava como ID_INPUT_MOUSE=1 ao invés de joystick.
+
+SOLUÇÃO — hwdb override:
+  Criamos um arquivo de regras personalizado que força a classificação correta:
+
+  Arquivo: /etc/udev/hwdb.d/61-logitech-g29.hwdb
+  Conteúdo:
+    evdev:input:b0003v046DC24F*
+     ID_INPUT_JOYSTICK=1
+     ID_INPUT_MOUSE=0
+
+  Comandos executados:
+    sudo systemd-hwdb update
+    sudo udevadm trigger /dev/input/eventXX   ← número do evento do G29
+
+  Como encontrar o device correto:
+    ls -la /dev/input/by-id/ | grep -i logitech
+
+  Resultado após fix:
+    /dev/input/by-id/usb-Logitech_G29_Driving_Force_Racing_Wheel-event-joystick → event22
+    /dev/input/by-id/usb-Logitech_G29_Driving_Force_Racing_Wheel-joystick → js0
+
+  Verificação com udevadm:
+    udevadm info /dev/input/event22 | grep ID_INPUT
+    → ID_INPUT=1
+    → ID_INPUT_JOYSTICK=1
+    (sem ID_INPUT_MOUSE — problema resolvido)
+
+NOTA TÉCNICA:
+  No Linux, não existe categoria "volante" — tudo que não é mouse/teclado
+  entra como "joystick". O que importa para o jogo é que os eixos (direção,
+  acelerador, freio, embreagem) chegam via /dev/input/js0 ou event22.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. ARQUITETURA DO SISTEMA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  ASSETTO CORSA (Wine/Proton)                                │
+  │                                                             │
+  │  ┌──────────────────────┐   ┌──────────────────────────┐   │
+  │  │  Motor de Física AC  │   │  Shared Memory Win32     │   │
+  │  │  (acpmf_physics)     │──▶│  acpmf_physics           │   │
+  │  │  (acpmf_graphics)    │   │  acpmf_graphics          │   │
+  │  │  (acpmf_static)      │   │  acpmf_static            │   │
+  │  └──────────────────────┘   └──────────┬───────────────┘   │
+  │                                        │                    │
+  │  ┌─────────────────────────────────────▼───────────────┐   │
+  │  │  RaceCoach.py (Python app dentro do AC)             │   │
+  │  │                                                     │   │
+  │  │  • Lê dados via acsys.CS (API nativa do AC)         │   │
+  │  │  • Lê dados via mmap SharedMemReader                │   │
+  │  │  • Combina tudo em um dict JSON                     │   │
+  │  │  • Envia via UDP socket a cada 50ms (20Hz)          │   │
+  │  └───────────────────────────────┬─────────────────────┘   │
+  └──────────────────────────────────┼──────────────────────────┘
+                                     │ UDP 127.0.0.1:9001
+                                     │ (Wine usa rede do host Linux)
+  ┌──────────────────────────────────▼──────────────────────────┐
+  │  LINUX HOST                                                  │
+  │                                                             │
+  │  ┌─────────────────────────────────────────────────────┐   │
+  │  │  data_logger.py (Python 3 nativo Linux)             │   │
+  │  │                                                     │   │
+  │  │  • Escuta UDP em 0.0.0.0:9001                       │   │
+  │  │  • Parseia JSON de cada pacote                      │   │
+  │  │  • Exibe telemetria ao vivo no terminal             │   │
+  │  │  • Grava log detalhado em /logs/captura_*.txt       │   │
+  │  └─────────────────────────────────────────────────────┘   │
+  └─────────────────────────────────────────────────────────────┘
+
+POR QUE UDP?
+  UDP é sem conexão e sem confirmação — ideal para telemetria em tempo real.
+  Um pacote perdido não para o sistema. Latência mínima (~1ms local).
+  O AC usa UDP nativamente para suas integrações.
+
+POR QUE 127.0.0.1?
+  Loopback — comunicação dentro da mesma máquina.
+  Wine/Proton no Linux usa a pilha de rede do host, então 127.0.0.1
+  dentro do Wine é o mesmo 127.0.0.1 do Linux. Sem configuração extra.
+
+  NOTA: O data_logger.py usa 0.0.0.0 (todas as interfaces) para garantir
+  que recebe mesmo se Wine enviar de interface diferente.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. ESTRUTURA DE ARQUIVOS DO PROJETO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/home/home/Documentos/Desenvolvimento2/raceCoach/
+│
+├── data_logger.py          ← Logger UDP (roda no Linux)
+├── main.py                 ← Entry point principal
+├── overlay.py              ← HUD overlay (próxima fase)
+├── mock_sender.py          ← Simulador de pacotes para teste sem AC
+├── raceCoach/              ← Virtualenv Python 3.14
+│   └── lib/python3.14/...
+└── logs/                   ← Sessões gravadas automaticamente
+    └── captura_YYYYMMDD_HHMMSS.txt
+
+/home/home/Documentos/SSD1TB/SteamLibrary/steamapps/common/assettocorsa/
+└── apps/python/RaceCoach/
+    ├── RaceCoach.py        ← App Python DENTRO do AC (roda em Wine)
+    └── debug.txt           ← Log de debug gerado pelo app em tempo real
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. RaceCoach.py — APP PYTHON DENTRO DO ASSETTO CORSA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+LOCALIZAÇÃO:
+  /steamapps/common/assettocorsa/apps/python/RaceCoach/RaceCoach.py
+
+COMO O AC CARREGA APPS PYTHON:
+  1. O AC lê /cfg/python.ini para saber quais apps estão ativos
+  2. Para cada app com ACTIVE=1, carrega o .py de apps/python/NomeApp/
+  3. O arquivo deve ter o mesmo nome da pasta: RaceCoach/RaceCoach.py
+  4. O AC chama acMain() na inicialização e acUpdate(deltaT) a cada frame
+
+PROBLEMA QUE TIVEMOS — app não aparecia no jogo:
+  O python.ini não tinha a entrada do RaceCoach:
+    [RACECOACH]
+    ACTIVE=1
+  Solução: adicionamos manualmente ao arquivo.
+
+PROBLEMA QUE TIVEMOS — acMain sem ac.newApp():
+  Sem chamar ac.newApp("RaceCoach"), o AC não registra o widget
+  na interface e NÃO chama acUpdate(). O app carregava mas ficava
+  morto — nunca enviava dados.
+  Solução: adicionamos ac.newApp() no acMain().
+
+PROBLEMAS DE API — atributos inexistentes no acsys.CS:
+  A API do AC Python não documenta bem o que existe em cada versão.
+  Vários campos que assumimos existir causavam AttributeError,
+  que era silenciado pelo except Exception: pass, impedindo o envio.
+
+  Campos que NÃO existem nessa versão do AC:
+    acsys.CS.HeadingAngle    → removido (não existe)
+    acsys.CS.Fuel            → não existe via acsys (vem pelo shared memory)
+    acsys.CS.TyreCoreTemperature → nome errado → correto: CurrentTyresCoreTemp
+    acsys.CS.Slip            → nome errado → correto: TyreSlip
+
+  Funções que NÃO existem no módulo ac:
+    ac.getLastLap()   → correto: acsys.CS.LastLap  (é um CS attribute)
+    ac.getBestLap()   → correto: acsys.CS.BestLap
+    ac.getLapCount()  → correto: acsys.CS.LapCount
+
+COMO DEBUGAMOS:
+  Adicionamos escrita em arquivo debug.txt dentro do acUpdate():
+    with open(DEBUG_FILE, "a") as f:
+        f.write("acUpdate ERRO sendto: {}\n".format(e))
+  Isso revelou cada erro um a um, pois o try/except geral escondia tudo.
+
+ESTRUTURA FINAL DO RaceCoach.py:
+
+  BLOCO 1 — Helpers (intocáveis):
+    _cs(car_id, key) → chama ac.getCarState com fallback None
+    _fn(fn, *args)   → chama qualquer função ac com fallback None
+
+  BLOCO 2 — SharedMemReader (classe isolada):
+    __init__: abre mmap para acpmf_physics e acpmf_graphics
+    read():   retorna dict com todos os campos SM, falha silenciosamente
+    close():  libera os mmap no shutdown
+
+  BLOCO 3 — Callbacks do AC:
+    acMain():     cria app window, socket UDP, instancia SharedMemReader
+    acUpdate():   monta dados originais + update do SM, envia JSON via UDP
+    acShutdown(): fecha SM e socket, grava total de updates no debug.txt
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. SHARED MEMORY DO ASSETTO CORSA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+O QUE É:
+  O AC escreve dados de telemetria em regiões de memória compartilhada
+  (Windows Named Shared Memory). Qualquer processo no mesmo ambiente
+  Wine pode ler esses dados via mmap com o nome da região.
+
+AS TRÊS REGIÕES:
+  "acpmf_physics"   → Dados físicos em tempo real (atualiza todo frame)
+  "acpmf_graphics"  → Dados gráficos/sessão (posição, pit, bandeiras...)
+  "acpmf_static"    → Dados estáticos da sessão (carro, pista, specs)
+
+COMO ACESSAR EM PYTHON (dentro do Wine/AC):
+  import mmap, ctypes
+
+  # Abre a região (tamanho do struct é calculado pelo ctypes)
+  phys_mmap = mmap.mmap(0, ctypes.sizeof(SPageFilePhysics), "acpmf_physics")
+
+  # Interpreta os bytes como o struct C
+  physics = SPageFilePhysics.from_buffer(phys_mmap)
+
+  # Lê campos diretamente
+  print(physics.fuel)        # float: litros de combustível
+  print(list(physics.brakeTemp))  # [FL, FR, RL, RR] em °C
+
+POR QUE FUNCIONA DENTRO DO AC:
+  O RaceCoach.py roda dentro do processo do AC (Wine).
+  O AC criou essas regiões de shared memory no mesmo espaço Win32.
+  O mmap com nome de string = Windows Named Shared Memory.
+  Acesso direto, sem intermediário.
+
+REFERÊNCIA — o app ACTI (Assetto Corsa Telemetry Interface) usa
+exatamente essa técnica em apps/python/acti/sim_info_acti.py.
+Estudamos esse arquivo para implementar nossa solução.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. TODOS OS 47 CAMPOS CAPTURADOS ATUALMENTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+── BLOCO ORIGINAL (via acsys.CS — API nativa do AC) ──────────────────────────
+
+  MOVIMENTO:
+  speed           float       Velocidade em km/h
+  gear            int         Marcha atual (0=neutro, 1-7=marchas, -1=ré)
+  rpm             float       Rotações por minuto do motor
+  velocity        [x,y,z]     Vetor velocidade 3D em m/s (espaço mundo)
+
+  PEDAIS:
+  throttle        float 0-1   Posição do acelerador (0=solto, 1=fundo)
+  brake           float 0-1   Posição do freio
+  clutch          float 0-1   Posição da embreagem (0=pressionada, 1=solta)
+
+  DIREÇÃO E POSIÇÃO:
+  steer           float       Ângulo do volante em graus
+  spline          float 0-1   Posição normalizada na pista (0=largada, 1=fim)
+                              → multiplicar por comprimento da pista = metros
+
+  MOTOR:
+  turbo           float       Pressão do turbo em bar
+
+  FÍSICA:
+  accel_g         [x,y,z]     Forças G nos 3 eixos
+                              [0]=lateral, [1]=vertical, [2]=longitudinal
+                              Positivo lateral = curva direita
+                              Negativo longitudinal = freando
+
+  PNEUS (via acsys):
+  tyre_temp_core  [FL,FR,RL,RR]  Temperatura do núcleo dos pneus em °C
+  tyre_slip       [FL,FR,RL,RR]  Escorregamento dos pneus (slip)
+  suspension      [FL,FR,RL,RR]  Curso da suspensão em metros
+
+  TEMPOS:
+  last_lap_ms     int         Tempo da última volta em milissegundos
+  best_lap_ms     int         Melhor volta da sessão em ms
+  lap_count       int         Número de voltas completas
+
+  SESSÃO:
+  position        int         Posição no placar final (leaderboard)
+  rt_position     int         Posição em tempo real na corrida
+  cars            int         Total de carros na sessão
+
+── BLOCO SHARED MEMORY (via acpmf_physics) ────────────────────────────────────
+
+  COMBUSTÍVEL:
+  sm_fuel              float       Combustível restante em litros
+
+  FREIOS:
+  sm_brake_temp        [FL,FR,RL,RR]  Temperatura dos discos de freio em °C
+  sm_brake_bias        float       Distribuição de freio F/R (ex: 0.58 = 58% frente)
+
+  PNEUS (detalhado):
+  sm_tyre_pressure     [FL,FR,RL,RR]  Pressão dos pneus em PSI
+  sm_tyre_temp_inner   [FL,FR,RL,RR]  Temperatura interna do pneu em °C
+  sm_tyre_temp_middle  [FL,FR,RL,RR]  Temperatura central do pneu em °C
+  sm_tyre_temp_outer   [FL,FR,RL,RR]  Temperatura externa do pneu em °C
+  sm_tyre_wear         [FL,FR,RL,RR]  Desgaste do pneu (0=novo, 1=destruído)
+
+  ORIENTAÇÃO DO CARRO:
+  sm_heading           float       Direção do carro em radianos (yaw)
+  sm_pitch             float       Inclinação frente/trás em radianos
+  sm_roll              float       Inclinação lateral em radianos
+
+  CONDIÇÕES:
+  sm_air_temp          float       Temperatura do ar em °C
+  sm_road_temp         float       Temperatura do asfalto em °C
+
+  AIDS ELETRÔNICOS:
+  sm_abs               float       Intensidade do ABS ativo (0=off, 1=máx)
+  sm_tc                float       Intensidade do TC ativo (0=off, 1=máx)
+  sm_drs               float       Status do DRS (0=fechado, 1=aberto)
+
+  DANO:
+  sm_car_damage        [f,r,l,r,c] Dano em 5 pontos do carro (0=ok, 1=destruído)
+                                   [frente, traseira, esquerda, direita, centro]
+
+── BLOCO SHARED MEMORY (via acpmf_graphics) ───────────────────────────────────
+
+  sm_tyre_compound      string      Nome do composto atual (ex: "SM", "SS", "ST")
+  sm_is_in_pit          int 0/1     Carro dentro do pit box
+  sm_is_in_pit_lane     int 0/1     Carro na via dos boxes
+  sm_session_time_left  float       Tempo restante da sessão em segundos
+  sm_distance_traveled  float       Distância total percorrida na sessão em metros
+  sm_current_time_ms    int         Tempo atual da volta em andamento em ms
+  sm_last_time_ms       int         Última volta em ms (duplica last_lap_ms com mais precisão)
+  sm_best_time_ms       int         Melhor volta em ms
+  sm_sector_index       int         Setor atual (0, 1 ou 2)
+  sm_last_sector_ms     int         Tempo do último setor em ms
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7. DATA_LOGGER.PY — LOGGER UDP NO LINUX
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FUNÇÃO:
+  Roda no Linux (Python 3 nativo), escuta a porta UDP 9001,
+  parseia cada pacote JSON e grava em arquivo de log com estatísticas.
+
+COMO RODAR:
+  cd /home/home/Documentos/Desenvolvimento2/raceCoach
+  source raceCoach/bin/activate
+  python data_logger.py
+
+  O logger fica aguardando pacotes com timeout de 5s.
+  Ao receber o primeiro pacote, exibe o mapa completo de campos.
+  Ao receber Ctrl+C ou kill <pid>, grava o resumo e encerra.
+
+COMO PARAR CORRETAMENTE (salva o resumo):
+  kill <PID_DO_LOGGER>      ← SIGTERM — aciona o finally e salva
+  OU
+  Ctrl+C no terminal        ← KeyboardInterrupt — mesmo efeito
+
+  NÃO USE: kill -9 (SIGKILL mata sem executar o finally)
+
+O QUE É GRAVADO NO LOG (logs/captura_YYYYMMDD_HHMMSS.txt):
+  1. Cabeçalho com data/hora de início
+  2. Mapa de campos do primeiro pacote (todos com status OK/NULL)
+  3. Linha do tempo a cada ~1s com: tempo, pacote#, velocidade, marcha,
+     RPM, acelerador%, freio%, volta, posição na pista, temperatura
+     dos pneus, G-forces
+  4. Resumo final: duração, total de pacotes, taxa média, velocidade
+     máxima, RPM máximo, tempos de volta, lista de campos OK e NULL
+
+FREQUÊNCIA:
+  O AC envia a 20Hz (a cada 50ms = SEND_INTERVAL no RaceCoach.py)
+  O logger recebe ~20 pacotes por segundo
+  Grava no arquivo a cada 20 pacotes (~1 linha por segundo)
+  Exibe ao vivo no terminal a cada pacote
+
+TAXA OBSERVADA:
+  ~77.000 updates do acUpdate em uma sessão de treino
+  Isso a 20Hz = ~3850 segundos = ~64 minutos de capacidade
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8. CAMPOS AINDA DISPONÍVEIS PARA FUTURAS VERSÕES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ALTO VALOR (próxima sprint):
+
+  WorldPosition / carCoordinates
+    Posição XYZ do carro no espaço 3D da pista.
+    Essencial para gerar o mapa da trajetória da volta.
+    Via acsys.CS.WorldPosition ou SM graphics.carCoordinates
+
+  LapTime (tempo atual em andamento)
+    acsys.CS.LapTime — tempo da volta que está rolando agora em ms.
+    Permite mostrar delta em tempo real vs melhor volta.
+
+  LapInvalidated
+    acsys.CS.LapInvalidated — se a volta atual foi invalidada (atalho, etc).
+
+  SlipAngle + SlipRatio
+    acsys.CS.SlipAngle / SlipRatio — análise profissional de pneus.
+    SlipAngle = ângulo entre direção do pneu e direção real de movimento.
+    SlipRatio = razão de escorregamento (wheelspin/bloqueio).
+
+  Load (carga nas rodas)
+    acsys.CS.Load — força vertical em cada roda.
+    Mostra transferência de peso em frenagem e curvas.
+
+  trackSPlineLength (comprimento da pista)
+    SM Static: acpmf_static → SPageFileStatic.trackSPlineLength
+    Comprimento da pista em metros.
+    Combinado com spline (0-1), dá posição absoluta em metros.
+
+  carModel + track (metadados)
+    SM Static: carModel, track, playerName
+    Identifica automaticamente qual carro e pista estão sendo usados.
+
+MÉDIO VALOR:
+
+  session         tipo de sessão (0=prática, 1=quali, 2=corrida)
+  flags           bandeiras de pista (amarela, azul, preta, xadrez)
+  surfaceGrip     nível de grip do asfalto (aumenta com voltas - rubber in)
+  pitLimiterOn    limitador de pit ativo (0/1)
+  numberOfTyresOut quantas rodas estão fora da pista
+  windSpeed/Dir   velocidade e direção do vento
+  RideHeight      altura do carro (acsys.CS.RideHeight)
+  CamberDeg       câmber atual em graus (acsys.CS.CamberDeg)
+
+SM Static completo a adicionar:
+  maxFuel         capacidade do tanque em litros
+  maxRpm          RPM de corte do motor
+  maxPower        potência máxima em Watts
+  maxTorque       torque máximo em Nm
+  sectorCount     número de setores da pista (2 ou 3)
+  trackSPlineLength comprimento da pista em metros
+  carModel        nome do modelo do carro
+  track           nome da pista
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9. TIMELINE DOS PROBLEMAS E SOLUÇÕES DA SESSÃO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PROBLEMA 1: udevadm trigger falhava com "No such device"
+  CAUSA: O event22 não existia até reconectar o G29
+  SOLUÇÃO: Reconectar o G29 para o kernel reatribuir o event number
+
+  PROBLEMA 2: Logger recebia zero pacotes
+  CAUSA: RaceCoach.py não estava listado no python.ini do AC
+  SOLUÇÃO: Adicionado [RACECOACH] ACTIVE=1 ao cfg/python.ini
+
+  PROBLEMA 3: App carregava mas acUpdate() nunca era chamado
+  CAUSA: acMain() não chamava ac.newApp() — sem janela registrada,
+         o AC não inclui o app no loop de update
+  SOLUÇÃO: Adicionado ac.newApp("RaceCoach") + ac.setSize() no acMain()
+
+  PROBLEMA 4: acUpdate() chamado mas nenhum dado chegava
+  CAUSA: acsys.CS.HeadingAngle não existe → AttributeError no dict
+         O erro era capturado antes de chegar no sendto()
+  SOLUÇÃO: Removido HeadingAngle. Adicionado debug.txt para ver erros
+
+  PROBLEMA 5: Ainda falhando após remover HeadingAngle
+  CAUSA: ac.getLastLap(), ac.getBestLap(), ac.getLapCount() não existem
+         como funções do módulo ac — são CS attributes
+  SOLUÇÃO: Trocados por _cs(0, acsys.CS.LastLap) etc.
+
+  PROBLEMA 6: Outros CS inválidos
+  CAUSA: acsys.CS.Fuel, TyreCoreTemperature, Slip não existem
+  SOLUÇÃO: Fuel → shared memory. TyreCoreTemperature → CurrentTyresCoreTemp
+           Slip → TyreSlip
+
+  PROBLEMA 7: Logger crashava com JSONDecodeError
+  CAUSA: Pacote UDP vazio (EOF do socat de teste) chegava sem dados
+  SOLUÇÃO: Adicionado try/except JSONDecodeError + verificação if not raw
+
+  PROBLEMA 8: kill -SIGINT não encerrava o logger corretamente
+  CAUSA: sock.recvfrom() com SA_RESTART ignora SIGINT no syscall
+         SIGTERM mata sem executar o finally (sem resumo)
+  SOLUÇÃO: Adicionado handler signal.signal(SIGTERM, _handle_sigterm)
+           que converte SIGTERM em KeyboardInterrupt → aciona o finally
+
+  RESULTADO FINAL: 47/47 campos, 0 erros, pipeline completo funcionando
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+10. PRÓXIMA FASE — HUD OVERLAY E MINI CONTENT MANAGER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OBJETIVO:
+  Criar um launcher que:
+  1. Abre o Content Manager (launcher do AC)
+  2. Monitora o processo do AC aguardando a sessão iniciar
+     (detectar quando o AC entra em modo LIVE via acpmf_graphics.status)
+  3. Quando a sessão iniciar, abre automaticamente o HUD overlay
+  4. O HUD lê os dados UDP em tempo real e exibe na tela
+
+DETECÇÃO DE SESSÃO ATIVA:
+  O campo SM Graphics "status" indica o estado do AC:
+    AC_OFF     = 0   → AC fechado
+    AC_REPLAY  = 1   → Assistindo replay
+    AC_LIVE    = 2   → Sessão ativa (é aqui que o HUD deve abrir)
+    AC_PAUSE   = 3   → Pausado
+
+  Na prática: monitorar acpmf_graphics.status == 2
+
+TECNOLOGIA PARA O HUD:
+  Opções a avaliar:
+  - PyQt6 / PySide6 com janela transparente (overlay)
+  - pygame com janela sem bordas e transparência
+  - tkinter (mais simples, menos recursos visuais)
+
+ARQUIVOS EXISTENTES PARA REFERÊNCIA:
+  overlay.py — versão anterior do HUD, ponto de partida
+  DOCUMENTO PARA AI/HUD VISUAL, CODIGO PARA GUI.txt — especificações visuais
+
+================================================================================
+  Documento gerado em 22/06/2026
+  Projeto: RaceCoach — Telemetria para Assetto Corsa no Linux
+================================================================================

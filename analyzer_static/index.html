@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaceCoach Analyzer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:     #0a0d14;
+    --bg2:    #0f1117;
+    --bg3:    #141925;
+    --border: #1e293b;
+    --bord2:  #334155;
+    --text:   #f8fafc;
+    --muted:  #94a3b8;
+    --dim:    #475569;
+    --green:  #22c55e;
+    --red:    #ef4444;
+    --amber:  #f59e0b;
+    --blue:   #3b82f6;
+    --purple: #a855f7;
+    --font:   'JetBrains Mono', 'Fira Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    white-space: nowrap;
+    margin-right: 4px;
+  }
+
+  header h1 span { color: var(--blue); }
+
+  .sep { color: var(--border); font-size: 16px; }
+
+  select, button {
+    background: var(--bg3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-family: var(--font);
+    font-size: 11px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus, button:focus { border-color: var(--bord2); }
+  button:hover { border-color: var(--bord2); background: var(--border); }
+  select:disabled { color: var(--dim); cursor: default; }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .filter-label {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+    color: var(--dim);
+  }
+
+  #sel-track   { min-width: 130px; }
+  #sel-car     { min-width: 160px; }
+  #sel-session { min-width: 140px; }
+
+  .badge {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--dim);
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-left: auto;
+  }
+
+  /* ── Layout principal ── */
+  #main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Painel lateral ── */
+  #lap-panel {
+    width: 210px;
+    min-width: 210px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-title {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    padding: 9px 12px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #lap-table-wrap {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bord2) transparent;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--dim);
+    text-align: left;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: var(--bg2);
+  }
+
+  tbody tr {
+    cursor: pointer;
+    border-bottom: 1px solid #0f1117;
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover    { background: var(--bg3); }
+  tbody tr.active   { background: #1a2236; border-left: 2px solid var(--blue); }
+  tbody tr.ref-row  { border-left: 2px solid var(--amber); }
+  tbody tr.comp-row { border-left: 2px solid var(--purple); }
+  td { padding: 5px 8px; color: var(--muted); vertical-align: middle; }
+  td.lap-n  { color: var(--dim); font-size: 10px; }
+  td.lap-t  { color: var(--text); font-size: 11px; font-weight: bold; }
+  td.best   { color: var(--green); }
+  td.out    { color: var(--dim); font-style: italic; }
+
+  .dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--dim);
+  }
+  .dot.blue   { background: var(--blue); }
+  .dot.amber  { background: var(--amber); }
+  .dot.purple { background: var(--purple); }
+
+  /* ── Comparação ── */
+  #compare-panel {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .cmp-title { font-size: 8px; letter-spacing: 2px; color: var(--dim); margin-bottom: 8px; }
+
+  .cmp-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .cmp-row label { font-size: 9px; color: var(--muted); width: 36px; flex-shrink: 0; }
+  .cmp-row select { flex: 1; }
+
+  #btn-compare {
+    width: 100%; margin-top: 4px;
+    background: #1a2a4a; border-color: var(--blue); color: var(--blue);
+  }
+  #btn-compare:hover { background: var(--blue); color: var(--bg); }
+  #btn-clear { width: 100%; margin-top: 4px; font-size: 9px; color: var(--dim); }
+
+  /* ── Área do chart ── */
+  #chart-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  #chart-toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .mode-toggle {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 10px; border-radius: 4px; border: 1px solid var(--border);
+    cursor: pointer; font-size: 9px; color: var(--muted);
+    font-weight: bold; background: var(--bg3); letter-spacing: 1px;
+    transition: all 0.1s;
+  }
+  .mode-toggle:hover { border-color: var(--blue); }
+  .mode-toggle.on { background: var(--blue); color: var(--text); border-color: var(--blue); }
+
+  .tb-label { font-size: 8px; letter-spacing: 2px; color: var(--dim); }
+
+  .channel-toggle {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    border-radius: 3px; border: 1px solid var(--border);
+    cursor: pointer; font-size: 9px; color: var(--muted);
+    user-select: none; background: var(--bg3);
+    transition: all 0.1s;
+  }
+  .channel-toggle:hover { border-color: var(--bord2); }
+  .channel-toggle.on    { color: var(--text); border-color: var(--bord2); }
+  .channel-toggle .swatch { width: 8px; height: 8px; border-radius: 2px; }
+
+  #info-bar {
+    padding: 4px 14px; font-size: 9px; color: var(--dim);
+    border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 22px;
+  }
+
+  #plot-container { flex: 1; overflow: hidden; padding: 4px; }
+  #chart { width: 100%; height: 100%; }
+
+  #empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; color: var(--dim); gap: 10px;
+  }
+  #empty-state .icon { font-size: 40px; }
+  #empty-state p { font-size: 11px; letter-spacing: 1px; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bord2); border-radius: 3px; }
+
+  /* ── AI Coach Panel ── */
+  #ai-panel {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    padding: 16px 20px;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .ai-header {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .ai-title {
+    font-size: 11px; letter-spacing: 3px; color: var(--muted);
+  }
+
+  .ai-status-chip {
+    font-size: 9px; padding: 2px 8px;
+    border-radius: 10px; border: 1px solid;
+    letter-spacing: 1px;
+  }
+  .ai-status-chip.ready   { color: var(--green); border-color: var(--green); background: rgba(34,197,94,.08); }
+  .ai-status-chip.not-ready { color: var(--amber); border-color: var(--amber); background: rgba(245,158,11,.08); }
+  .ai-status-chip.error   { color: var(--red);   border-color: var(--red);   background: rgba(239,68,68,.08); }
+
+  .ai-meta {
+    font-size: 9px; color: var(--dim);
+  }
+
+  #btn-ai-analyze {
+    align-self: flex-start;
+    background: #0f2a1a; border-color: var(--green); color: var(--green);
+    font-size: 11px; padding: 6px 16px; letter-spacing: 1px;
+  }
+  #btn-ai-analyze:hover:not(:disabled) {
+    background: var(--green); color: var(--bg);
+  }
+  #btn-ai-analyze:disabled { opacity: 0.4; cursor: default; }
+
+  .ai-spinner {
+    display: none; align-items: center; gap: 8px;
+    font-size: 10px; color: var(--muted);
+  }
+  .ai-spinner.active { display: flex; }
+  .ai-spinner::before {
+    content: ''; width: 12px; height: 12px;
+    border: 2px solid var(--border); border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #ai-result {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    min-height: 120px;
+  }
+
+  #ai-result .ai-placeholder {
+    color: var(--dim); font-style: italic;
+  }
+
+  .ai-result-meta {
+    font-size: 9px; color: var(--dim); margin-top: 4px;
+    display: flex; gap: 12px;
+  }
+
+  .ai-saved-list {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .ai-saved-item {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 5px; padding: 10px 12px;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .ai-saved-item:hover { border-color: var(--bord2); }
+
+  .ai-saved-item .ai-saved-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .ai-saved-item .lap-badge {
+    font-size: 9px; background: var(--border); color: var(--muted);
+    padding: 1px 6px; border-radius: 3px;
+  }
+
+  .ai-saved-item .ai-saved-date {
+    font-size: 9px; color: var(--dim);
+  }
+
+  .ai-saved-item .ai-saved-text {
+    font-size: 10px; line-height: 1.6; color: var(--text);
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RACE<span>COACH</span> ANALYZER</h1>
+
+  <span class="sep">|</span>
+
+  <div class="filter-group">
+    <span class="filter-label">PISTA</span>
+    <select id="sel-track">
+      <option value="">— todas —</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">CARRO</span>
+    <select id="sel-car" disabled>
+      <option value="">— todos —</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">SESSÃO</span>
+    <select id="sel-session">
+      <option value="">— selecionar —</option>
+    </select>
+  </div>
+
+  <span class="badge" id="session-meta"></span>
+</header>
+
+<div id="main">
+
+  <aside id="lap-panel">
+    <div class="panel-title">VOLTAS</div>
+    <div id="lap-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>L</th><th>TEMPO</th><th>DELTA</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="lap-tbody"></tbody>
+      </table>
+    </div>
+
+    <div id="compare-panel">
+      <div class="cmp-title">COMPARAR VOLTAS</div>
+      <div class="cmp-row">
+        <label>REF <span class="dot amber"></span></label>
+        <select id="ref-select"><option value="">—</option></select>
+      </div>
+      <div class="cmp-row">
+        <label>COMP <span class="dot purple"></span></label>
+        <select id="comp-select"><option value="">—</option></select>
+      </div>
+      <button id="btn-compare">Comparar voltas</button>
+      <button id="btn-clear">Limpar seleção</button>
+    </div>
+  </aside>
+
+  <section id="chart-area">
+    <div id="info-bar"></div>
+
+    <div id="chart-toolbar">
+      <div style="display:flex; align-items:center; gap:8px; border-right:1px solid var(--bord2); padding-right:14px; margin-right:6px;">
+         <span class="mode-toggle on" data-mode="channels">TELEMETRIA</span>
+         <span class="mode-toggle" data-mode="map">MAPA 🌍</span>
+         <span class="mode-toggle" data-mode="ai">AI COACH</span>
+      </div>
+
+      <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+        <a id="btn-report" href="#" target="_blank"
+           style="font-size:9px; letter-spacing:1px; padding:3px 8px; border:1px solid var(--bord2); color:var(--dim); text-decoration:none; cursor:default; pointer-events:none;">
+           RELATÓRIO
+        </a>
+        <a id="btn-rawdata" href="#" target="_blank"
+           style="font-size:9px; letter-spacing:1px; padding:3px 8px; border:1px solid var(--bord2); color:var(--dim); text-decoration:none; cursor:default; pointer-events:none;">
+           DADOS BRUTOS / CSV
+        </a>
+      </div>
+
+      <span class="tb-label channels-ui">CANAIS</span>
+      <span class="channel-toggle on channels-ui" data-ch="speed">
+        <span class="swatch" style="background:#3b82f6"></span>Velocidade
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="throttle">
+        <span class="swatch" style="background:#22c55e"></span>Acelerador
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="brake">
+        <span class="swatch" style="background:#ef4444"></span>Freio
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="rpm">
+        <span class="swatch" style="background:#f59e0b"></span>RPM
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="glat">
+        <span class="swatch" style="background:#a855f7"></span>G Lateral
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="gear">
+        <span class="swatch" style="background:#64748b"></span>Marcha
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="steer">
+        <span class="swatch" style="background:#06b6d4"></span>Volante
+      </span>
+      <span class="channel-toggle on channels-ui" data-ch="glong">
+        <span class="swatch" style="background:#fb923c"></span>G Long
+      </span>
+    </div>
+
+    <div id="plot-container">
+      <div id="empty-state">
+        <div class="icon">⏱</div>
+        <p>Selecione pista → carro → sessão → volta</p>
+      </div>
+      <div id="chart" style="display:none"></div>
+
+      <!-- ── AI Coach Panel ── -->
+      <div id="ai-panel">
+        <div class="ai-header">
+          <span class="ai-title">AI COACH</span>
+          <span class="ai-status-chip not-ready" id="ai-status-chip">verificando…</span>
+          <span class="ai-meta" id="ai-model-meta"></span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button id="btn-ai-analyze" disabled>Analisar volta selecionada</button>
+          <div class="ai-spinner" id="ai-spinner">Consultando modelo — aguarde…</div>
+        </div>
+
+        <div id="ai-result">
+          <span class="ai-placeholder">Selecione uma volta e clique em "Analisar" para receber feedback de pilotagem e sugestões de setup.</span>
+        </div>
+        <div class="ai-result-meta" id="ai-result-meta"></div>
+
+        <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+          <div style="font-size:8px; letter-spacing:2px; color:var(--dim); margin-bottom:8px;">ANÁLISES SALVAS DA SESSÃO</div>
+          <div class="ai-saved-list" id="ai-saved-list">
+            <span style="font-size:10px; color:var(--dim); font-style:italic;">Nenhuma análise salva ainda.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+const state = {
+  session: null, laps: [], activeLap: null,
+  lapData: {}, mapDataCache: {}, compMode: false, refLap: null, compLap: null,
+  viewMode: 'channels',
+  channels: { speed:true, throttle:true, brake:true, rpm:true, glat:true, gear:true, steer:true, glong:true }
+};
+
+const C = {
+  bg:'#0a0d14', bg2:'#0f1117', border:'#1e293b', text:'#f8fafc',
+  muted:'#94a3b8', dim:'#475569', green:'#22c55e', red:'#ef4444',
+  amber:'#f59e0b', blue:'#3b82f6', purple:'#a855f7', grey:'#64748b',
+};
+
+const CH_COLOR = {
+  speed:C.blue, throttle:C.green, brake:C.red,
+  rpm:C.amber, glat:C.purple, gear:C.grey, steer:'#06b6d4', glong:'#fb923c'
+};
+
+async function api(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
+  return r.json();
+}
+
+function setInfo(msg, color) {
+  const el = document.getElementById('info-bar');
+  el.style.color = color || C.muted;
+  el.textContent = msg;
+}
+
+function showEmptyState(msg, icon = '⏱') {
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('chart').style.display = 'none';
+  document.getElementById('empty-state').innerHTML = `<div class="icon">${icon}</div><p>${msg}</p>`;
+}
+
+function _fmt(ms) {
+  if (!ms) return '--';
+  const m = Math.floor(ms / 60000);
+  const s = ((ms % 60000) / 1000).toFixed(3);
+  return `${m}:${s.padStart(6,'0')}`;
+}
+
+// ── Inicialização ─────────────────────────────────────────────────
+async function init() {
+  await loadTracks();
+
+  document.getElementById('sel-track').addEventListener('change', onTrackChange);
+  document.getElementById('sel-car').addEventListener('change', onCarChange);
+  document.getElementById('sel-session').addEventListener('change', e => {
+    if (e.target.value) loadSession(e.target.value);
+  });
+
+  document.getElementById('btn-compare').addEventListener('click', runCompare);
+  document.getElementById('btn-clear').addEventListener('click', clearCompare);
+
+  // Botão analisar AI
+  document.getElementById('btn-ai-analyze').addEventListener('click', runAIAnalysis);
+
+  // Toggles de Visão (Telemetria / Mapa / AI Coach)
+  document.querySelectorAll('.mode-toggle').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.mode-toggle').forEach(e => e.classList.remove('on'));
+      el.classList.add('on');
+      state.viewMode = el.dataset.mode;
+
+      // Controla visibilidade dos elementos por modo
+      const isChannels = state.viewMode === 'channels';
+      const isAI       = state.viewMode === 'ai';
+      const isMap      = state.viewMode === 'map';
+
+      document.querySelectorAll('.channels-ui').forEach(c => {
+        c.style.display = isChannels ? '' : 'none';
+      });
+      document.getElementById('ai-panel').style.display     = isAI ? 'flex' : 'none';
+      document.getElementById('empty-state').style.display  = 'none';
+      document.getElementById('chart').style.display        = 'none';
+
+      if (isAI) {
+        loadAIMode();
+      } else if (state.activeLap !== null) {
+        if (isMap) loadMap(state.activeLap);
+        else renderChannels(state.lapData[state.activeLap]);
+      } else {
+        showEmptyState('Selecione pista → carro → sessão → volta');
+      }
+    });
+  });
+
+  // Toggles de Canais
+  document.querySelectorAll('.channel-toggle').forEach(el => {
+    el.addEventListener('click', () => {
+      const ch = el.dataset.ch;
+      state.channels[ch] = !state.channels[ch];
+      el.classList.toggle('on', state.channels[ch]);
+      if (state.compMode) renderCompare();
+      else if (state.activeLap !== null && state.viewMode === 'channels') renderChannels(state.lapData[state.activeLap]);
+    });
+  });
+}
+
+// ── Filtros em cascata ────────────────────────────────────────────
+async function loadTracks() {
+  const tracks = await api('/api/tracks');
+  const sel = document.getElementById('sel-track');
+  tracks.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t;
+    o.textContent = _fmtName(t);
+    sel.appendChild(o);
+  });
+  await loadSessionDropdown(null, null);
+}
+
+async function onTrackChange() {
+  const track = document.getElementById('sel-track').value;
+  const carSel = document.getElementById('sel-car');
+
+  carSel.innerHTML = '<option value="">— todos —</option>';
+  carSel.disabled = !track;
+  resetSessionDropdown();
+
+  if (track) {
+    const cars = await api('/api/cars?track=' + encodeURIComponent(track));
+    cars.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = _fmtName(c);
+      carSel.appendChild(o);
+    });
+  }
+  await loadSessionDropdown(track || null, null);
+}
+
+async function onCarChange() {
+  const track = document.getElementById('sel-track').value;
+  const car   = document.getElementById('sel-car').value;
+  resetSessionDropdown();
+  await loadSessionDropdown(track || null, car || null);
+}
+
+function resetSessionDropdown() {
+  document.getElementById('sel-session').innerHTML = '<option value="">— selecionar —</option>';
+  document.getElementById('session-meta').textContent = '';
+  state.session = null;
+  state.activeLap = null;
+  document.getElementById('lap-tbody').innerHTML = '';
+  showEmptyState('Selecione pista → carro → sessão → volta');
+  setInfo('');
+}
+
+async function loadSessionDropdown(track, car) {
+  let url = '/api/sessions';
+  const params = [];
+  if (track) params.push('track=' + encodeURIComponent(track));
+  if (car)   params.push('car='   + encodeURIComponent(car));
+  if (params.length) url += '?' + params.join('&');
+
+  const sessions = await api(url);
+  const sel = document.getElementById('sel-session');
+  sel.innerHTML = '<option value="">— selecionar —</option>';
+
+  sessions.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    const date = _fmtDate(s.started_at || s.ts);
+    const label = track
+      ? `${date}  (${s.laps}V)`
+      : `${_fmtName(s.track||'')}  ${date}  (${s.laps}V)`;
+    o.textContent = label;
+    sel.appendChild(o);
+  });
+}
+
+function _fmtName(s) {
+  return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function _fmtDate(s) {
+  if (!s) return '—';
+  const m = s.match(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}  ${m[4]}:${m[5]}`;
+  return s.slice(0, 16);
+}
+
+// ── Carregar sessão ───────────────────────────────────────────────
+async function loadSession(sessionId) {
+  state.session      = sessionId;
+  state.lapData      = {};
+  state.mapDataCache = {};
+  state.activeLap    = null;
+  state.compMode     = false;
+
+  setInfo('Carregando voltas…');
+
+  const data = await api('/api/laps?session=' + encodeURIComponent(sessionId));
+  state.laps = data.laps;
+
+  const tbody   = document.getElementById('lap-tbody');
+  const refSel  = document.getElementById('ref-select');
+  const compSel = document.getElementById('comp-select');
+  tbody.innerHTML = '';
+  refSel.innerHTML  = '<option value="">—</option>';
+  compSel.innerHTML = '<option value="">—</option>';
+
+  data.laps.forEach(l => {
+    const tr = document.createElement('tr');
+    tr.dataset.lap = l.lap;
+
+    const tClass = l.is_best ? 'lap-t best' : l.is_out ? 'lap-t out' : 'lap-t';
+    const dHtml  = l.is_best
+      ? '<span style="color:#22c55e">◆ melhor</span>'
+      : l.is_out ? ''
+      : `<span style="color:${l.delta_ms>0?'#ef4444':'#22c55e'}">${l.delta_str}</span>`;
+
+    tr.innerHTML = `
+      <td class="lap-n">${l.is_out ? 'OUT' : 'L'+l.lap}</td>
+      <td class="${tClass}">${l.time_str}</td>
+      <td class="lap-d">${dHtml}</td>
+      <td><span class="dot" id="dot-${l.lap}"></span></td>`;
+    tr.addEventListener('click', () => loadLap(l.lap));
+    tbody.appendChild(tr);
+
+    if (!l.is_out) {
+      const label = `L${l.lap}  ${l.time_str}`;
+      [refSel, compSel].forEach(s => {
+        const o = document.createElement('option');
+        o.value = l.lap; o.textContent = label;
+        s.appendChild(o);
+      });
+    }
+  });
+
+  document.getElementById('session-meta').textContent =
+    `${data.laps.length} voltas · melhor ${_fmt(data.best_ms)}`;
+  setInfo('Clique em uma volta para ver a telemetria ou o mapa espacial.');
+}
+
+// ── Carregar volta ────────────────────────────────────────────────
+async function loadLap(lap) {
+  state.compMode  = false;
+  state.activeLap = lap;
+
+  document.querySelectorAll('#lap-tbody tr').forEach(tr => {
+    tr.classList.toggle('active', +tr.dataset.lap === lap);
+    tr.classList.remove('ref-row','comp-row');
+  });
+  document.querySelectorAll('.dot').forEach(d => {
+    d.className = 'dot';
+    if (+d.id.replace('dot-','') === lap) d.classList.add('blue');
+  });
+
+  _updateAnalyzeBtn();
+
+  if (state.viewMode === 'map') {
+    await loadMap(lap);
+  } else if (state.viewMode === 'ai') {
+    setInfo(`Volta L${lap} selecionada — clique em "Analisar" no painel AI Coach`);
+  } else {
+    setInfo(`Carregando telemetria da volta ${lap}…`);
+    if (!state.lapData[lap]) {
+      const url = `/api/channels?session=${encodeURIComponent(state.session)}&lap=${lap}`;
+      state.lapData[lap] = await api(url);
+    }
+    renderChannels(state.lapData[lap]);
+    setInfo(`Volta L${lap} — ${state.lapData[lap].points} pontos capturados`);
+  }
+}
+
+// ── Render: Mapa (Track Map) ──────────────────────────────────────
+async function loadMap(lap) {
+  setInfo(`Carregando coordenadas da volta ${lap}…`);
+  try {
+    if (!state.mapDataCache[lap]) {
+      const url = `/api/track_map?session=${encodeURIComponent(state.session)}&lap=${lap}`;
+      state.mapDataCache[lap] = await api(url);
+    }
+    renderMap(state.mapDataCache[lap], lap);
+    setInfo(`Mapa da Volta L${lap} renderizado! Cores indicam velocidade (Jet Colorscale).`);
+  } catch (e) {
+    showEmptyState("Sessão sem dados de mapa — grave uma nova sessão", "🌍");
+    setInfo("As coordenadas (XYZ) não foram salvas para este log.", C.amber);
+  }
+}
+
+function renderMap(m, lap) {
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('chart').style.display = 'block';
+
+  // Configuração especial do Plotly para manter proporção 1:1 na pista
+  const layout = {
+    paper_bgcolor: C.bg, plot_bgcolor: C.bg,
+    font: { family:"'JetBrains Mono', monospace", size:10, color:C.muted },
+    margin: { l:20, r:20, t:20, b:20 },
+    xaxis: { showgrid: false, zeroline: false, showticklabels: false, scaleanchor: 'y', scaleratio: 1 },
+    yaxis: { showgrid: false, zeroline: false, showticklabels: false },
+    hovermode: 'closest',
+    showlegend: false
+  };
+
+  const trace = {
+    x: m.x,
+    y: m.z,
+    type: 'scatter',
+    mode: 'markers',
+    marker: {
+      color: m.speed,
+      colorscale: 'Jet',
+      size: 4,
+      showscale: true,
+      colorbar: { title: 'km/h', tickfont: {color: C.text}, titlefont: {color: C.dim} }
+    },
+    text: m.speed.map(s => `${s.toFixed(1)} km/h`),
+    hovertemplate: `Volta ${lap}<br>V: %{text}<extra></extra>`
+  };
+
+  Plotly.react('chart', [trace], layout, plotlyConfig());
+}
+
+// ── Render: Volta Simples (Canais) ────────────────────────────────
+function renderChannels(d) {
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('chart').style.display = 'block';
+
+  const rows = buildSubplotRows();
+  const traces = [];
+  const layout = buildBaseLayout(rows);
+
+  let yi = 1;
+  rows.forEach(row => {
+    const ax = yi === 1 ? 'y' : `y${yi}`;
+    if (row.ch === 'throttle_brake') {
+      if (state.channels.throttle)
+        traces.push(makeLine(d.spline, d.throttle, 'Acelerador', C.green, ax));
+      if (state.channels.brake)
+        traces.push(makeLine(d.spline, d.brake, 'Freio', C.red, ax));
+    } else {
+      traces.push(makeLine(d.spline, d[row.key], row.label, CH_COLOR[row.ch], ax));
+    }
+    yi++;
+  });
+
+  Plotly.react('chart', traces, layout, plotlyConfig());
+}
+
+// ── Render: Comparação ────────────────────────────────────────────
+async function runCompare() {
+  const ref  = +document.getElementById('ref-select').value;
+  const comp = +document.getElementById('comp-select').value;
+  if (!ref || !comp || ref === comp) {
+    setInfo('Selecione voltas distintas para o duelo.', C.amber); return;
+  }
+
+  // Força retorno ao modo de canais caso estivesse no mapa
+  if (state.viewMode === 'map') {
+    document.querySelector('.mode-toggle[data-mode="channels"]').click();
+  }
+
+  state.refLap = ref; state.compLap = comp; state.compMode = true;
+  setInfo('Calculando análise comparativa…');
+
+  const url = `/api/compare?session=${encodeURIComponent(state.session)}&ref=${ref}&comp=${comp}`;
+  const cmp = await api(url);
+
+  document.querySelectorAll('#lap-tbody tr').forEach(tr => {
+    const l = +tr.dataset.lap;
+    tr.classList.remove('active','ref-row','comp-row');
+    if (l === ref)  tr.classList.add('ref-row');
+    if (l === comp) tr.classList.add('comp-row');
+  });
+  document.querySelectorAll('.dot').forEach(d => {
+    const l = +d.id.replace('dot-','');
+    d.className = 'dot';
+    if (l === ref)  d.classList.add('amber');
+    if (l === comp) d.classList.add('purple');
+  });
+
+  renderCompare(cmp);
+  setInfo(`Duelo ativo: L${ref} (laranja) vs L${comp} (roxo) — delta: positivo = comp mais lento`);
+}
+
+function renderCompare(cmp) {
+  if (!cmp && !state._lastCmp) return;
+  if (cmp) state._lastCmp = cmp;
+  else cmp = state._lastCmp;
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('chart').style.display = 'block';
+
+  const cmpRows = [
+    { label:'Δ tempo (s)', unit:'s',    ch:'delta' },
+    { label:'Velocidade',  unit:'km/h', ch:'speed' },
+    { label:'Pedais (%)',  unit:'%',    ch:'throttle_brake' },
+  ];
+  if (state.channels.steer) cmpRows.push({ label:'Volante (°)', unit:'°', ch:'steer' });
+
+  const layout = {
+    ...buildBaseLayout(cmpRows),
+    margin: { l:60, r:20, t:10, b:36 },
+  };
+
+  const traces = [
+    { x:cmp.grid, y:cmp.delta_s, name:'Δ tempo', type:'scatter', mode:'lines',
+      line:{color:C.amber, width:1.5}, fill:'tozeroy',
+      fillcolor:'rgba(245,158,11,0.12)', yaxis:'y' },
+    { x:[cmp.grid[0], cmp.grid[cmp.grid.length-1]], y:[0,0],
+      showlegend:false, type:'scatter', mode:'lines',
+      line:{color:C.border, width:1, dash:'dot'}, yaxis:'y' },
+    makeLine(cmp.grid, cmp.ref_speed,  `L${cmp.ref_lap}`,  C.amber,  'y2'),
+    { ...makeLine(cmp.grid, cmp.comp_speed, `L${cmp.comp_lap}`, C.purple, 'y2'),
+      line:{color:C.purple, width:1.5, dash:'dot'} },
+    makeLine(cmp.grid, cmp.ref_thr,  `Acel L${cmp.ref_lap}`,  C.green,  'y3'),
+    { ...makeLine(cmp.grid, cmp.comp_thr, `Acel L${cmp.comp_lap}`, '#166534', 'y3'),
+      line:{color:'#166534', width:1.5, dash:'dot'} },
+    makeLine(cmp.grid, cmp.ref_brk,  `Freio L${cmp.ref_lap}`, C.red,    'y3'),
+    { ...makeLine(cmp.grid, cmp.comp_brk, `Freio L${cmp.comp_lap}`, '#7f1d1d', 'y3'),
+      line:{color:'#7f1d1d', width:1.5, dash:'dot'} },
+  ];
+
+  if (state.channels.steer) {
+    traces.push(makeLine(cmp.grid, cmp.ref_steer,  `Steer L${cmp.ref_lap}`,  '#06b6d4', 'y4'));
+    traces.push({ ...makeLine(cmp.grid, cmp.comp_steer, `Steer L${cmp.comp_lap}`, '#0e7490', 'y4'),
+      line:{color:'#0e7490', width:1.5, dash:'dot'} });
+  }
+
+  Plotly.react('chart', traces, layout, plotlyConfig());
+}
+
+function clearCompare() {
+  state.compMode = false; state._lastCmp = null;
+  document.querySelectorAll('#lap-tbody tr').forEach(tr =>
+    tr.classList.remove('ref-row','comp-row'));
+  document.querySelectorAll('.dot').forEach(d => {
+    if (!d.classList.contains('blue')) d.className = 'dot';
+  });
+  if (state.activeLap !== null) {
+    // Retoma renderização de acordo com o modo atual
+    if (state.viewMode === 'map') loadMap(state.activeLap);
+    else renderChannels(state.lapData[state.activeLap]);
+    setInfo(`Retornando à Volta L${state.activeLap}`);
+  } else {
+    showEmptyState('Selecione pista → carro → sessão → volta');
+    setInfo('');
+  }
+}
+
+// ── Helpers Plotly ────────────────────────────────────────────────
+function makeLine(x, y, name, color, yaxis) {
+  return { x, y, name, yaxis, type:'scatter', mode:'lines',
+    line:{color, width:1.5},
+    hovertemplate:`%{y:.1f}<extra>${name}</extra>` };
+}
+
+function buildSubplotRows() {
+  const rows = [];
+  if (state.channels.speed)    rows.push({ch:'speed',         key:'speed',   label:'Velocidade (km/h)', unit:'km/h'});
+  if (state.channels.throttle || state.channels.brake)
+    rows.push({ch:'throttle_brake', key:null, label:'Pedais (%)', unit:'%'});
+  if (state.channels.rpm)      rows.push({ch:'rpm',           key:'rpm',     label:'RPM',       unit:''});
+  if (state.channels.glat)     rows.push({ch:'glat',          key:'g_lat',   label:'G Lateral', unit:'G'});
+  if (state.channels.gear)     rows.push({ch:'gear',          key:'gear',    label:'Marcha',    unit:''});
+  if (state.channels.steer)    rows.push({ch:'steer',         key:'steer',   label:'Volante (°)', unit:'°'});
+  if (state.channels.glong)    rows.push({ch:'glong',         key:'g_long',  label:'G Long',      unit:'G'});
+  if (!rows.length) rows.push({ch:'speed', key:'speed', label:'Velocidade (km/h)', unit:'km/h'});
+  return rows;
+}
+
+function buildBaseLayout(rows) {
+  const n = rows.length;
+  const gap = 0.025;
+  const rowH = (1 - gap * (n-1)) / n;
+  const layout = {
+    paper_bgcolor: C.bg, plot_bgcolor: C.bg,
+    font: { family:"'JetBrains Mono', monospace", size:10, color:C.muted },
+    showlegend: true,
+    legend: { bgcolor:'rgba(0,0,0,0)', bordercolor:C.border,
+              font:{size:9, color:C.muted}, x:1.01, y:1, xanchor:'left' },
+    margin: { l:60, r:80, t:10, b:36 },
+    hovermode: 'x unified',
+    xaxis: { domain:[0,1], showgrid:true, gridcolor:C.border, zeroline:false,
+             color:C.dim, title:{text:'Posição na pista (spline)', font:{size:9}},
+             tickformat:'.0%' },
+  };
+  rows.forEach((row, i) => {
+    const bottom = 1 - (i+1)*(rowH+gap) + gap;
+    const top    = bottom + rowH;
+    const axKey  = i === 0 ? 'yaxis' : `yaxis${i+1}`;
+    layout[axKey] = {
+      domain: [Math.max(0, bottom), Math.min(1, top)],
+      showgrid:true, gridcolor:C.border, zeroline:true, zerolinecolor:'#1e2d40',
+      color:C.dim, title:{text:row.label, font:{size:9}},
+      ...(i > 0 ? {anchor:'x'} : {}),
+    };
+  });
+  return layout;
+}
+
+function plotlyConfig() {
+  return { responsive:true, displayModeBar:true,
+    modeBarButtonsToRemove:['sendDataToCloud','toImage'], displaylogo:false };
+}
+
+// ── AI Coach ─────────────────────────────────────────────────────
+
+async function initAIStatus() {
+  try {
+    const s = await api('/api/ai/status');
+    const chip = document.getElementById('ai-status-chip');
+    const meta = document.getElementById('ai-model-meta');
+    if (s.ready) {
+      chip.textContent = 'PRONTO';
+      chip.className   = 'ai-status-chip ready';
+      meta.textContent = `modelo: ${s.model} | ${s.gpu ? 'GPU' : 'CPU'} | porta ${s.port}`;
+    } else {
+      chip.textContent = 'AGUARDANDO LAUNCHER';
+      chip.className   = 'ai-status-chip not-ready';
+      meta.textContent = `Abra o RaceCoach para inicializar o container Ollama`;
+    }
+    _updateAnalyzeBtn();
+  } catch {
+    const chip = document.getElementById('ai-status-chip');
+    chip.textContent = 'ANALYZER OFFLINE';
+    chip.className   = 'ai-status-chip error';
+  }
+}
+
+function _updateAnalyzeBtn() {
+  const chip   = document.getElementById('ai-status-chip');
+  const hasLap = state.activeLap !== null;
+  const ready  = chip.classList.contains('ready');
+  document.getElementById('btn-ai-analyze').disabled = !(hasLap && ready);
+
+  const btnReport  = document.getElementById('btn-report');
+  const btnRawdata = document.getElementById('btn-rawdata');
+  if (hasLap && state.session) {
+    const q = `?session=${encodeURIComponent(state.session)}&lap=${state.activeLap}`;
+    btnReport.href  = `/report${q}`;
+    btnRawdata.href = `/raw${q}`;
+    btnReport.style.pointerEvents  = 'auto';
+    btnRawdata.style.pointerEvents = 'auto';
+    btnReport.style.color  = 'var(--text)'; // Usando a variável global da paleta
+    btnRawdata.style.color = 'var(--text)'; // Usando a variável global da paleta
+  } else {
+    btnReport.href  = '#';
+    btnRawdata.href = '#';
+    btnReport.style.pointerEvents  = 'none';
+    btnRawdata.style.pointerEvents = 'none';
+    btnReport.style.color  = 'var(--dim)';
+    btnRawdata.style.color = 'var(--dim)';
+  }
+}
+
+async function loadAIMode() {
+  initAIStatus();
+  await loadSavedInsights();
+  _updateAnalyzeBtn();
+}
+
+async function loadSavedInsights() {
+  if (!state.session) return;
+  try {
+    const items = await api('/api/ai/insights?session=' + encodeURIComponent(state.session));
+    const list  = document.getElementById('ai-saved-list');
+    if (!items.length) {
+      list.innerHTML = '<span style="font-size:10px; color:var(--dim); font-style:italic;">Nenhuma análise salva ainda.</span>';
+      return;
+    }
+    list.innerHTML = '';
+    items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'ai-saved-item';
+      const date = item.created_at ? item.created_at.replace('T', '  ').slice(0, 19) : '';
+      div.innerHTML = `
+        <div class="ai-saved-header">
+          <span class="lap-badge">Volta ${item.lap}</span>
+          <span class="ai-saved-date">${date}</span>
+          <span class="ai-saved-date" style="margin-left:auto">${item.model}</span>
+        </div>
+        <div class="ai-saved-text">${_escHtml(item.insight)}</div>`;
+      div.addEventListener('click', () => {
+        document.getElementById('ai-result').textContent = item.insight;
+        document.getElementById('ai-result-meta').innerHTML =
+          `<span>volta ${item.lap}</span><span>${item.model}</span><span>${date}</span>`;
+      });
+      list.appendChild(div);
+    });
+  } catch (e) {
+    console.warn('[AI] Erro ao carregar insights:', e.message);
+  }
+}
+
+async function runAIAnalysis() {
+  if (state.activeLap === null || !state.session) return;
+
+  const btn     = document.getElementById('btn-ai-analyze');
+  const spinner = document.getElementById('ai-spinner');
+  const result  = document.getElementById('ai-result');
+  const meta    = document.getElementById('ai-result-meta');
+
+  btn.disabled = true;
+  spinner.classList.add('active');
+  result.innerHTML = '<span class="ai-placeholder">Analisando telemetria…</span>';
+  meta.innerHTML   = '';
+
+  try {
+    const url = `/api/ai/analyze?session=${encodeURIComponent(state.session)}&lap=${state.activeLap}`;
+    const r   = await fetch(url, { method: 'POST' });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({ detail: r.statusText }));
+      result.textContent = 'Erro: ' + (err.detail || r.statusText);
+    } else {
+      const data = await r.json();
+      result.textContent = data.insight;
+      const date = data.created_at ? data.created_at.replace('T','  ').slice(0,19) : '';
+      meta.innerHTML = `<span>volta ${data.lap}</span><span>${data.model}</span><span>${date}</span>`;
+      await loadSavedInsights();
+    }
+  } catch (e) {
+    result.textContent = 'Erro de conexão: ' + e.message;
+  } finally {
+    spinner.classList.remove('active');
+    _updateAnalyzeBtn();
+  }
+}
+
+function _escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Start ─────────────────────────────────────────────────────────
+init().catch(e => setInfo('Erro: ' + e.message, '#ef4444'));
+</script>
+</body>
+</html>

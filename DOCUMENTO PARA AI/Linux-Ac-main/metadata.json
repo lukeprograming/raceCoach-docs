@@ -1,0 +1,6 @@
+{
+  "name": "AC Linux Telemetry Architect",
+  "description": "An interactive architectural planner, telemetry simulator, and diagnostic hub for Assetto Corsa on Linux (Proton/Wine).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>RaceCoach — Dados Brutos</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Courier New', monospace; font-size: 11px; background: #fff; color: #111; }
+
+#toolbar {
+  padding: 7px 12px;
+  background: #f0f0f0;
+  border-bottom: 1px solid #ccc;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#toolbar button, #toolbar a {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid #888;
+  background: #fff;
+  color: #111;
+}
+#toolbar button:hover, #toolbar a:hover { background: #e8e8e8; }
+
+#meta {
+  padding: 4px 12px;
+  font-size: 10px;
+  color: #555;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+}
+
+#table-wrap { overflow-x: auto; overflow-y: visible; }
+
+table { border-collapse: collapse; white-space: nowrap; }
+
+th {
+  font-size: 9px;
+  text-transform: lowercase;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 3px 6px;
+  text-align: right;
+  border-right: 1px solid #333;
+  border-bottom: 2px solid #555;
+  position: sticky;
+  top: 0;
+}
+th:first-child { text-align: center; background: #0d0d1a; }
+
+td {
+  font-size: 10px;
+  padding: 1px 6px;
+  text-align: right;
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #f5f5f5;
+}
+td:first-child {
+  text-align: center;
+  font-size: 9px;
+  background: #f5f5f5;
+  color: #777;
+  border-right: 2px solid #ccc;
+  min-width: 44px;
+}
+tr:nth-child(even) td { background-color: #fafafa; }
+tr:nth-child(even) td:first-child { background-color: #efefef; }
+
+/* marca cada segundo (20 pontos = 1s a 20Hz) */
+tr.tick-1s td { border-top: 1px solid #bbb; }
+tr.tick-1s td:first-child { color: #333; font-weight: bold; }
+
+#loading { text-align: center; padding: 48px; font-size: 14px; color: #555; }
+#content { display: none; }
+
+/* ── Print ─────────────────────────────────── */
+#print-view { display: none; }
+
+@media print {
+  #toolbar, #meta, #table-wrap { display: none !important; }
+  #print-view {
+    display: block;
+    font-family: 'Courier New', monospace;
+    font-size: 6.5pt;
+    white-space: pre;
+    line-height: 1.35;
+    color: #000;
+  }
+  @page { margin: 7mm; size: A4 portrait; }
+  #loading { display: none; }
+  #content { display: block !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="loading">Carregando dados brutos da volta…</div>
+
+<div id="content">
+  <div id="toolbar">
+    <button onclick="window.print()">&#128424; Imprimir / Exportar PDF (Ctrl+P)</button>
+    <a id="csv-btn" href="#">&#11015; Download CSV</a>
+    <a href="javascript:history.back()">&#8592; Voltar</a>
+    <span id="info-str" style="font-size:10px;color:#777;margin-left:6px;"></span>
+  </div>
+  <div id="meta"></div>
+
+  <!-- Tela: tabela ampla com scroll horizontal -->
+  <div id="table-wrap">
+    <table id="data-table"></table>
+  </div>
+
+  <!-- Impressão: texto pré-formatado -->
+  <div id="print-view"></div>
+</div>
+
+<script>
+const params  = new URLSearchParams(location.search);
+const SESSION = params.get('session') || '';
+const LAP     = parseInt(params.get('lap') || '1');
+
+document.getElementById('csv-btn').href =
+  `/api/export/csv?session=${encodeURIComponent(SESSION)}&lap=${LAP}`;
+
+function fmt(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'number') {
+    if (Number.isInteger(v)) return String(v);
+    // keep up to 4 decimals, strip trailing zeros
+    return parseFloat(v.toFixed(4)).toString();
+  }
+  return String(v);
+}
+
+/* ── Grupos de colunas para o dump de impressão ── */
+const GROUPS = [
+  { lbl: 'Piloto',          cols: ['speed','rpm','gear','throttle','brake','clutch','steer'] },
+  { lbl: 'G / Yaw',         cols: ['g_lat','g_long','yaw_rate'] },
+  { lbl: 'Carga roda (N)',   cols: ['wl_fl','wl_fr','wl_rl','wl_rr'] },
+  { lbl: 'Suspensão (m)',    cols: ['susp_fl','susp_fr','susp_rl','susp_rr','ride_f','ride_r','cg_h'] },
+  { lbl: 'Pressão (PSI)',    cols: ['press_fl','press_fr','press_rl','press_rr'] },
+  { lbl: 'Desgaste',        cols: ['wear_fl','wear_fr','wear_rl','wear_rr'] },
+  { lbl: 'T-inner (°C)',    cols: ['ti_fl','ti_fr','ti_rl','ti_rr'] },
+  { lbl: 'T-outer (°C)',    cols: ['to_fl','to_fr','to_rl','to_rr'] },
+  { lbl: 'T-freio (°C)',    cols: ['bkt_fl','bkt_fr','bkt_rl','bkt_rr'] },
+  { lbl: 'Slip ratio',      cols: ['slip_fl','slip_fr','slip_rl','slip_rr'] },
+  { lbl: 'Sujeira',         cols: ['dirty_fl','dirty_fr','dirty_rl','dirty_rr'] },
+  { lbl: 'Motor / Env',     cols: ['brake_bias','turbo','fuel','air_temp','road_temp','wind_spd','wind_dir','surf_grip'] },
+  { lbl: 'XYZ',             cols: ['coord_x','coord_y','coord_z'] },
+];
+
+async function load() {
+  try {
+    const res = await fetch(
+      `/api/raw?session=${encodeURIComponent(SESSION)}&lap=${LAP}`
+    );
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(txt);
+    }
+    const data = await res.json();
+    const { columns: cols, rows, points } = data;
+
+    const parts = SESSION.split('/');
+    const car   = parts[1] || SESSION;
+    const track = parts[0] || '';
+    const ts    = parts[2] || '';
+
+    document.getElementById('meta').textContent =
+      `${track} · ${car} · Volta ${LAP} · ${points} pontos · ${cols.length} colunas`;
+    document.getElementById('info-str').textContent =
+      `${points} pts · ${cols.length} cols`;
+    document.title = `RawData · V${LAP} · ${car}`;
+
+    buildTable(cols, rows);
+    buildPrintDump(cols, rows, { car, track, ts, points });
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Erro ao carregar: ' + e.message;
+  }
+}
+
+function buildTable(cols, rows) {
+  const table = document.getElementById('data-table');
+
+  // header
+  const thRow = document.createElement('tr');
+  const thIdx = document.createElement('th');
+  thIdx.textContent = '#';
+  thRow.appendChild(thIdx);
+  cols.forEach(c => {
+    const th = document.createElement('th');
+    th.textContent = c;
+    thRow.appendChild(th);
+  });
+  const thead = document.createElement('thead');
+  thead.appendChild(thRow);
+  table.appendChild(thead);
+
+  // body — build as HTML string for performance
+  const chunks = [];
+  rows.forEach((row, i) => {
+    const cls = (i % 20 === 0 && i > 0) ? ' class="tick-1s"' : '';
+    chunks.push(`<tr${cls}><td>${String(i + 1).padStart(4, '0')}</td>`);
+    row.forEach(v => { chunks.push(`<td>${fmt(v)}</td>`); });
+    chunks.push('</tr>');
+  });
+  const tbody = document.createElement('tbody');
+  tbody.innerHTML = chunks.join('');
+  table.appendChild(tbody);
+}
+
+function buildPrintDump(cols, rows, { car, track, ts, points }) {
+  const ci   = name => cols.indexOf(name);
+  const gv   = (row, name) => { const i = ci(name); return i >= 0 ? row[i] : null; };
+  const fv   = (row, name, d = 3) => {
+    const v = gv(row, name);
+    if (v === null || v === undefined) return '—';
+    return typeof v === 'number' ? v.toFixed(d) : String(v);
+  };
+
+  const SEP  = '─'.repeat(76);
+  const lines = [];
+
+  lines.push('RaceCoach — DUMP COMPLETO DE DADOS BRUTOS');
+  lines.push(SEP);
+  lines.push(`Carro  : ${car}`);
+  lines.push(`Pista  : ${track}`);
+  lines.push(`Sessão : ${ts}`);
+  lines.push(`Volta  : ${LAP}    Pontos: ${points}    Colunas: ${cols.length}`);
+  lines.push(`Gerado : ${new Date().toLocaleString('pt-BR')}`);
+  lines.push(SEP);
+  lines.push('');
+
+  rows.forEach((row, i) => {
+    const timeMs  = gv(row, 'time_ms') ?? 0;
+    const timeSec = (timeMs / 1000).toFixed(3);
+    const spline  = Number(gv(row, 'spline') ?? 0).toFixed(5);
+
+    lines.push(`P${String(i + 1).padStart(4, '0')}  t=${timeSec}s  sp=${spline}`);
+
+    GROUPS.forEach(g => {
+      const avail = g.cols.filter(c => cols.includes(c));
+      if (!avail.length) return;
+      const parts = avail.map(c => {
+        const v = gv(row, c);
+        if (v === null || v === undefined) return `${c}=—`;
+        const n = typeof v === 'number'
+          ? (Number.isInteger(v) ? v : parseFloat(v.toFixed(4)))
+          : v;
+        return `${c}=${n}`;
+      });
+      lines.push(`  [${g.lbl.padEnd(16)}] ${parts.join('  ')}`);
+    });
+
+    // any remaining columns not in groups
+    const grouped = new Set(GROUPS.flatMap(g => g.cols));
+    const skip    = new Set(['time_ms', 'spline', 'lap', 'lap_valid']);
+    const extra   = cols.filter(c => !grouped.has(c) && !skip.has(c));
+    if (extra.length) {
+      const parts = extra.map(c => {
+        const v = gv(row, c);
+        const n = v === null ? '—' : typeof v === 'number'
+          ? (Number.isInteger(v) ? v : parseFloat(v.toFixed(4))) : v;
+        return `${c}=${n}`;
+      });
+      lines.push(`  [outros          ] ${parts.join('  ')}`);
+    }
+
+    // separator every second (20 points)
+    if ((i + 1) % 20 === 0) lines.push('');
+  });
+
+  lines.push('');
+  lines.push(SEP);
+  lines.push(`FIM DO DUMP — ${points} pontos registrados`);
+
+  document.getElementById('print-view').textContent = lines.join('\n');
+}
+
+load();
+</script>
+</body>
+</html>

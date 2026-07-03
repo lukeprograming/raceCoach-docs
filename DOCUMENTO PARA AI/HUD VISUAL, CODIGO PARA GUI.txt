@@ -1,0 +1,176 @@
+Ficou espetacular essa imagem do conceito! A IA capturou perfeitamente os três módulos estruturados, as barras de pedais verticais e a lógica de cores dos pneus e do delta. É uma base perfeita para o design.
+
+Para transformar essa interface em um HUD real com PySide6 que funcione de forma nativa no seu CachyOS (Wayland) e tenha fundo transparente (permitindo que você jogue e veja o HUD por cima do jogo), precisamos usar flags de janela específicas.
+
+No Wayland, criar janelas transparentes com clique repassado (click-through) exige o uso correto de Qt.FramelessWindowHint e a configuração de máscaras de entrada ou atributos de translucidez do sistema gráfico.
+
+Aqui está a estrutura de código em Python usando PySide6 para criar a base desse HUD idêntico à imagem:
+
+Python
+import sys
+from PySide6.QtCore import Qt, QPoint
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QProgressBar
+
+# --- ESTILOS CSS EM EMISSIVE RACING STYLE ---
+STYLE_SHEET = """
+QMainWindow {
+    background: transparent;
+}
+QWidget#mainContainer {
+    background-color: rgba(15, 17, 23, 190); /* 190 = ~75% opacidade */
+    border: 2px solid #4a5568;
+    border-radius: 12px;
+}
+QLabel {
+    color: #ffffff;
+    font-family: 'JetBrains Mono', 'Chakra Petch', monospace;
+    font-weight: bold;
+}
+/* Estilização básica das barras de progresso (Pedais) */
+QProgressBar {
+    border: 1px solid #4a5568;
+    border-radius: 4px;
+    background-color: rgba(30, 30, 30, 150);
+    text-align: center;
+}
+QProgressBar::chunk {
+    border-radius: 3px;
+}
+"""
+
+class RacingHUD(QMainWindow):
+    def __init__(self):
+        super().__init__()
+
+        # 1. Configurações críticas para Transparência e compatibilidade com Wayland
+        self.setWindowFlags(
+            Qt.Window |
+            Qt.FramelessWindowHint |       # Remove bordas da janela
+            Qt.WindowStaysOnTopHint |      # Mantém sempre por cima do Assetto Corsa
+            Qt.WindowTransparentForInput   # Permite clicar através do HUD (essencial para jogar)
+        )
+        self.setAttribute(Qt.WA_TranslucentBackground, True) # Ativa canal Alpha de opacidade
+
+        # Dimensões baseadas em sub-painel inferior central
+        self.resize(1000, 300)
+        self.setStyleSheet(STYLE_SHEET)
+
+        # 2. Layout Principal
+        central_widget = QWidget(self)
+        central_widget.setObjectName("mainContainer")
+        self.setCentralWidget(central_widget)
+
+        main_layout = QHBoxLayout(central_widget)
+        main_layout.setContentsMargins(15, 15, 15, 15)
+        main_layout.setSpacing(20)
+
+        # --- CRIANDO OS TRÊS MÓDULOS ---
+        self.init_left_module(main_layout)
+        self.init_center_module(main_layout)
+        self.init_right_module(main_layout)
+
+    def init_left_module(self, parent_layout):
+        """Módulo Esquerdo: Pneus e Dinâmica"""
+        box = QWidget()
+        box.setStyleSheet("border: 1px solid rgba(74, 85, 104, 100); border-radius: 6px; padding: 5px;")
+        layout = QVBoxLayout(box)
+
+        title = QLabel("LEFT MODULE - PNEUS")
+        title.setStyleSheet("color: #a0aec0; font-size: 11px;")
+        layout.addWidget(title, alignment=Qt.AlignHCenter)
+
+        # Grid Simulado de Pneus (Exemplo visual rápido)
+        pneus_layout = QHBoxLayout()
+        pneu_de = QLabel("DE\n84°C\n27.4 psi")
+        pneu_de.setStyleSheet("background-color: #2f855a; color: white; padding: 10px; border-radius: 4px; font-size: 12px;")
+        pneu_dd = QLabel("DD\n99°C\n28.1 psi")
+        pneu_dd.setStyleSheet("background-color: #c53030; color: white; padding: 10px; border-radius: 4px; font-size: 12px;")
+
+        pneus_layout.addWidget(pneu_de)
+        pneus_layout.addWidget(pneu_dd)
+        layout.addLayout(pneus_layout)
+
+        parent_layout.addWidget(box, stretch=1)
+
+    def init_center_module(self, parent_layout):
+        """Módulo Central: Marcha, Velocidade e Pedais"""
+        box = QWidget()
+        layout = QHBoxLayout(box)
+
+        # Pedal do Freio (Esquerda)
+        self.brake_bar = QProgressBar()
+        self.brake_bar.setOrientation(Qt.Vertical)
+        self.brake_bar.setStyleSheet("QProgressBar::chunk { background-color: #e53e3e; }")
+        self.brake_bar.setValue(15)  # 15% como na imagem
+        self.brake_bar.setFixedWidth(25)
+        layout.addWidget(self.brake_bar)
+
+        # Painel de Dados Central (Marcha e KM/H)
+        center_data = QWidget()
+        center_data_layout = QVBoxLayout(center_data)
+
+        self.gear_label = QLabel("4")
+        self.gear_label.setStyleSheet("font-size: 90px; color: #ffffff; line-height: 1;")
+
+        self.speed_label = QLabel("218 KM/H")
+        self.speed_label.setStyleSheet("font-size: 18px; color: #a0aec0;")
+
+        center_data_layout.addWidget(self.gear_label, alignment=Qt.AlignHCenter)
+        center_data_layout.addWidget(self.speed_label, alignment=Qt.AlignHCenter)
+        layout.addWidget(center_data)
+
+        # Pedal do Acelerador (Direita)
+        self.throttle_bar = QProgressBar()
+        self.throttle_bar.setOrientation(Qt.Vertical)
+        self.throttle_bar.setStyleSheet("QProgressBar::chunk { background-color: #38a169; }")
+        self.throttle_bar.setValue(92)  # 92% como na imagem
+        self.throttle_bar.setFixedWidth(25)
+        layout.addWidget(self.throttle_bar)
+
+        parent_layout.addWidget(box, stretch=1)
+
+    def init_right_module(self, parent_layout):
+        """Módulo Direito: Deltas e Tempos (Track Titan Style)"""
+        box = QWidget()
+        box.setStyleSheet("border: 1px solid rgba(74, 85, 104, 100); border-radius: 6px; padding: 5px;")
+        layout = QVBoxLayout(box)
+
+        title = QLabel("RIGHT MODULE - DELTA BAR")
+        title.setStyleSheet("color: #a0aec0; font-size: 11px;")
+        layout.addWidget(title, alignment=Qt.AlignHCenter)
+
+        # Barra de Delta Horizontal
+        self.delta_bar = QProgressBar()
+        self.delta_bar.setOrientation(Qt.Horizontal)
+        self.delta_bar.setStyleSheet("QProgressBar::chunk { background-color: #805ad5; }") # Roxo
+        self.delta_bar.setValue(65)
+        self.delta_bar.setFixedHeight(20)
+        layout.addWidget(self.delta_bar)
+
+        # Textos de tempo
+        lbl_lap = QLabel("LAP:      4 / 10")
+        lbl_last = QLabel("LAST: 1:47.532")
+        lbl_best = QLabel("BEST: 1:46.910")
+
+        for lbl in [lbl_lap, lbl_last, lbl_best]:
+            lbl.setStyleSheet("font-size: 14px; color: #ffffff; text-align: left;")
+            layout.addWidget(lbl)
+
+        parent_layout.addWidget(box, stretch=1)
+
+if __name__ == "__main__":
+    # Garante a renderização correta de transparência de janelas no servidor Wayland
+    os.environ["QT_QPA_PLATFORM"] = "wayland"
+
+    app = QApplication(sys.argv)
+    hud = RacingHUD()
+    hud.show()
+    sys.exit(app.exec())
+🛠️ O que esse código faz especificamente para o seu ambiente Linux:
+Qt.WindowTransparentForInput: Esta é a linha mágica. Ela diz para o gerenciador de janelas do Wayland (KWin se você usa KDE, por exemplo) que os cliques do seu mouse e comandos do teclado devem passar por dentro do HUD e atingir o Assetto Corsa. Sem isso, você não conseguiria controlar o carro enquanto o HUD estivesse visível.
+
+Qt.WA_TranslucentBackground: Define que o fundo do canvas é totalmente transparente, fazendo com que apenas o container CSS (mainContainer) aplique o fundo escuro suave com opacidade para dar legibilidade sobre o asfalto.
+
+os.environ["QT_QPA_PLATFORM"] = "wayland": Força o PySide6 a se comunicar de forma nativa com os protocolos do Wayland do CachyOS em vez de tentar emular o X11 antigo via XWayland, reduzindo o consumo de processamento do HUD ao mínimo.
+
+O código acima monta o esqueleto exato que você está vendo no design gerado. Agora, quando você integrar os pacotes vindos do seu app.py via UDP, você só precisará chamar funções como self.speed_label.setText(f"{dados_udp.velocidade} KM/H") para ver a mágica acontecer em tempo real!

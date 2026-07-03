@@ -1,0 +1,12 @@
+{
+  "gmeter": true,
+  "slip": true,
+  "trace": true,
+  "tyres": true,
+  "sectors": true,
+  "position": true,
+  "mode": "full",
+  "voice_enabled": true,
+  "voice_lang": "en-US",
+  "ai_realtime_enabled": true
+}

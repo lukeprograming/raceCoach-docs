@@ -1,0 +1,40 @@
+============================================================
+  RACECOACH — SESSAO DE CAPTURA DE DADOS
+  Inicio: 22/06/2026 19:03:04
+============================================================
+
+=== MAPA DE CAMPOS (primeiro pacote) ===
+Total de campos recebidos: 22
+
+  [OK  ]  speed                    : 156.82349485415546
+  [OK  ]  gear                     : 4
+  [OK  ]  rpm                      : 6905.9698164886395
+  [OK  ]  throttle                 : 0.960293685676943
+  [OK  ]  brake                    : 0.0
+  [OK  ]  clutch                   : 0.0
+  [OK  ]  steer                    : 39.93130658850188
+  [OK  ]  heading                  : 7.380000000000005
+  [OK  ]  spline                   : 0.020500000000000015
+  [OK  ]  turbo                    : 0.0
+  [OK  ]  fuel                     : 49.959
+  [OK  ]  accel_g                  : [1.1092029607917189, 1.0, 1.1523524228123314]
+  [OK  ]  velocity                 : [43.56208190393207, 0.0, 0.0]
+  [OK  ]  tyre_temp_core           : [93.39753594400433, 93.39753594400433, 79.60293685676943, 79.60293685676943]
+  [OK  ]  tyre_slip                : [0.02, 0.02, 0.01, 0.01]
+  [OK  ]  suspension               : [0.01, 0.01, 0.01, 0.01]
+  [OK  ]  last_lap_ms              : 0
+  [OK  ]  best_lap_ms              : 0
+  [OK  ]  lap_count                : 1
+  [OK  ]  position                 : 1
+  [OK  ]  rt_position              : 1
+  [OK  ]  cars                     : 1
+
+============================================================
+  LINHA DO TEMPO
+============================================================
+
+[19:03:05] pkt#   20  Speed: 156.1km/h  G4  RPM:  5746  T: 95.1%  B:  0.0%  Volta:1  Pista:  3.0%
+         Pneus °C  FL: 89.9  FR: 89.9  RL: 79.5  RR: 79.5
+         Combustivel: 49.94 L
+         G-Forces  Lat:+0.18  Vert:+1.00  Long:+1.14
+

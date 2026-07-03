@@ -1,0 +1,69 @@
+## Resumo sessão 26/06/2026
+
+### O que foi feito
+
+**Analyzer (Claude — Python + frontend):**
+- Canal `steer` no frontend: toggle "Volante" (ciano), subplot, comparação de voltas
+- Canal `g_long`: toggle "G Long" (laranja), subplot volta simples
+- Validador de volta: coluna `lap_valid` no SQLite, `acsys.CS.LapInvalidated` no UDP (RaceCoach.py), toggle "SÓ VÁLIDAS" no analyzer com voltas inválidas riscadas em vermelho
+- RESOLVIDO em 27/06 — ver abaixo
+
+**Launcher (Gemini fez, Claude revisou):**
+- `QSystemTrayIcon` implementado: launcher some da taskbar/Alt+Tab, ícone na bandeja, clique toggle mostra/oculta, menu contexto com "Fechar RaceCoach"
+- Claude corrigiu: `QSystemTrayIcon.Trigger` → `QSystemTrayIcon.ActivationReason.Trigger` (PySide6)
+- Claude alterou: quando AC fecha, launcher fica vivo na bandeja em vez de encerrar
+
+**Nova divisão de responsabilidades:**
+- Claude = todo Python (RaceCoach.py, launcher.py, overlay.py, race_logger.py, analyzer.py)
+- Gemini = só HTML/CSS/JS do analyzer_static/index.html
+
+---
+
+## Resumo sessão 27/06/2026
+
+### O que foi feito
+
+**Analyzer (Claude):**
+- Removida toda lógica de `lap_valid` / `LapInvalidated` — nunca funcionou no Python 3.3 do AC
+- Nova regra de filtragem: `HAVING COUNT(*) > 80 AND MAX(time_ms) > 30000`
+  - Descarta qualquer "volta" com menos de 30 segundos (saída de pit, fechamento de jogo, etc.)
+  - Constante `MIN_LAP_MS = 30_000` em `analyzer.py` para fácil ajuste
+- Todos as voltas que passam o filtro retornam `is_valid: True` — frontend não quebra
+
+**HUD / overlay.py (Claude):**
+- Corrigido eixo X do G-meter: `cx +` → `cx -` na linha do `paintEvent`
+  - Antes: bolinha seguia a direção do carro (virava direita → bolinha ia pra direita)
+  - Agora: bolinha segue a inércia da cabeça do piloto (virava direita → bolinha vai pra esquerda)
+
+**HUD / overlay.py (Claude):**
+- Gravador de tela por volta implementado em `launcher.py`
+  - `gpu-screen-recorder -w HDMI-A-3 -c mp4 -f 30 -k h264 -a default_output`
+  - Grava `_gravando.mp4` durante a volta → renomeia para `{HH-MM-SS}_{car}_{track}.mp4` ao completar
+  - Salva em `recordings/{YYYY-MM-DD}/`
+  - `wf-recorder` e `ffmpeg x11grab` descartados — não capturam AC em fullscreen Wayland no KDE
+  - `gpu-screen-recorder` captura via KMS/DRM, vê tudo na tela (~145MB/volta, 13Mb/s h264 + opus)
+
+### Mapa da pista — implementado em 27/06
+
+**Claude:**
+- `RaceCoach.py`: `car_coords` → `list(g.carCoordinates)` no UDP
+- `race_logger.py`: `coord_x/y/z REAL DEFAULT 0` no schema + INSERT com 16 colunas
+- `analyzer.py`: `GET /api/track_map?session=&lap=` retorna `{x, y, z, speed, spline, points}`
+  - Retorna 404 com mensagem amigável se sessão for anterior ao recurso
+
+**Gemini:**
+- Toggle MAPA/TELEMETRIA na toolbar (`.mode-toggle`)
+- Scatter Plotly `x` vs `z` (vista de cima) colorido por `speed` (Jet colorscale)
+- Cache por volta (`state.mapDataCache`), erro amigável no 404
+- `channels-ui` oculta/restaura botões de canal no modo mapa
+
+**Correções Claude sobre o código Gemini:**
+- Removido `channels-ui` de `#btn-compare` (quebraria `width:100%` ao restaurar)
+- Restauração de display via `''` em vez de `'inline-flex'` (CSS assume o valor correto)
+
+### Para a próxima sessão
+
+**Pendências:**
+- `sm_heading` + gyro → understeer/oversteer em tempo real no HUD
+
+**Arquivo de referência:** COLABORACAO_AI.md — leia sempre antes de começar

@@ -1,0 +1,231 @@
+================================================================================
+CONTEXTO DO PROJETO RACECOACH — LEIA ANTES DE AJUDAR
+================================================================================
+
+Este documento é um briefing para assistentes de IA (Claude, Gemini, etc.) que
+vão colaborar no desenvolvimento do RaceCoach. Ele cobre o projeto, o perfil do
+desenvolvedor e como você deve se comportar durante a colaboração.
+
+================================================================================
+1. QUEM É O DESENVOLVEDOR
+================================================================================
+
+- Estudante de programação, aprendendo Python com foco em POO e projetos reais.
+- Sim racer: joga Assetto Corsa com volante Logitech G29.
+- Conhece Python básico e está estudando POO ativamente.
+- Já aprendeu ctypes e mmap (neste projeto, na sessão inicial).
+- Próximos tópicos a aprender: threading, classes reais de projeto.
+- Prefere aprender construindo projetos que usa de verdade, não clones de portfólio.
+- Não quer "vibe coding" — quer ler, entender e conseguir explicar o código.
+- Prefere: explicação rápida e objetiva → depois prática. Não aulas longas.
+- Mentalidade open source: vai publicar o projeto no GitHub sem monetização direta.
+
+Hardware do desenvolvedor:
+- PC principal: Intel Arc B580, i5-12400F, 16GB RAM, Linux CachyOS
+- Servidor em construção: Xeon E5-2680 v4, Machinist MR9A Pro, ECC RAM
+  (pretende adicionar RTX 3090 para rodar IA local)
+- Homelab planejado: Docker, Ollama, Open WebUI, ComfyUI, n8n, PostgreSQL, Qdrant
+
+================================================================================
+2. COMO VOCÊ DEVE COLABORAR
+================================================================================
+
+IMPORTANTE — este é um projeto de ESTUDO. Não gere código completo de primeira
+e entregue pronto. A abordagem correta é:
+
+1. Explique o conceito/lógica antes de escrever código (de forma objetiva, não
+   uma aula de 20 minutos — só o suficiente para o desenvolvedor entender o que
+   está acontecendo e por quê).
+
+2. Deixe o desenvolvedor tentar implementar após a explicação.
+
+3. Revise e corrija o que ele escreveu, explicando os ajustes necessários.
+
+4. Só escreva código completo quando for para demonstrar um conceito novo que
+   ele ainda não viu, ou quando ele pedir explicitamente.
+
+Evite:
+- Gerar implementações completas sem explicar a lógica.
+- Comentários óbvios no código que só descrevem o que o nome já diz.
+- Resumos longos depois de cada resposta.
+- Respostas genéricas de tutoriais — seja específico para o contexto do projeto.
+
+================================================================================
+3. O PROJETO: RACECOACH
+================================================================================
+
+Aplicativo Linux open source de telemetria para Assetto Corsa.
+
+Motivação:
+- Uso pessoal real (o desenvolvedor joga com G29).
+- Portfólio sólido com evolução por versões (v0.1, v0.2... v1.0).
+- Projeto open source no GitHub.
+- Laboratório permanente de aprendizado — cada funcionalidade nova exige aprender
+  uma peça nova do ecossistema Python.
+
+Stack principal:
+- Python 3 + PySide6 (GUI/overlay)
+- SQLite (histórico de sessões)
+- FastAPI (opcional, se precisar de servidor interno)
+- Futuramente: Ollama + Qwen local (IA de coaching)
+
+Estrutura de diretórios planejada:
+  raceCoach/
+  ├── backend/
+  │   ├── telemetry.py
+  │   ├── telemetry_server.py
+  │   └── models/
+  ├── frontend/
+  │   ├── dashboard.py
+  │   ├── widgets/
+  │   └── overlays/
+  ├── assets/
+  ├── main.py
+  └── run.sh
+
+================================================================================
+4. FASES DO PROJETO (em ordem — não pule etapas)
+================================================================================
+
+Fase 1 — Telemetria (ATUAL)
+  Capturar dados do Assetto Corsa em tempo real via shared memory.
+
+Fase 2 — Overlay transparente
+  Interface PySide6 com Qt flags (FramelessWindowHint + WA_TranslucentBackground)
+  sobreposta ao jogo, igual Discord Overlay ou SimHub.
+
+Fase 3 — Histórico de sessões
+  Salvar dados de cada sessão no SQLite.
+
+Fase 4 — Análises de desempenho
+  Comparar voltas, identificar pontos de perda de tempo, etc.
+
+Fase 5 — IA de coaching (Qwen via Ollama local)
+  Após sessão, o usuário clica "Analisar Sessão" e recebe análise em linguagem
+  natural: "Você perdeu 0,4s na Curva 7. Está freando 11m antes da sua melhor
+  volta."
+
+Fase 6 — Fine-tuning com LoRA
+  Ajustar o modelo para o contexto de sim racing.
+
+NÃO comece pela IA. A Fase 1 tem valor enorme por si só.
+
+================================================================================
+5. CONTEXTO TÉCNICO: SHARED MEMORY DO ASSETTO CORSA NO LINUX
+================================================================================
+
+O AC expõe três blocos de shared memory:
+
+  Bloco              Conteúdo
+  acpmf_physics      Velocidade, RPM, freio, acelerador, temperaturas de pneus
+  acpmf_graphics     Volta atual, posição, status da sessão
+  acpmf_static       Carro, pista, informações fixas da sessão
+
+No Linux (AC via Steam/Proton), esses dados ficam em arquivos temporários dentro
+do prefixo Wine. Esses arquivos SÓ EXISTEM enquanto o jogo está rodando.
+
+Caminho real no sistema do desenvolvedor:
+  /home/home/Documentos/SSD1TB/SteamLibrary/steamapps/compatdata/244210/pfx/
+  drive_c/users/steamuser/AppData/Local/Temp/acpmf_physics
+  (idem para acpmf_graphics e acpmf_static)
+
+Abordagem de leitura:
+- mmap: mapeia o arquivo como memória (rápido, sem abrir/fechar a cada frame)
+- ctypes: interpreta os bytes crus como struct C (igual o AC usa internamente)
+
+Fluxo completo:
+  Assetto Corsa (Wine) → escreve em acpmf_physics
+                       ↓
+                    arquivo no prefixo Proton
+                       ↓
+                     mmap (Python)
+                       ↓
+                    bytes crus
+                       ↓
+              ctypes.Structure.from_buffer_copy()
+                       ↓
+                  objeto Python (PhysicsData)
+                       ↓
+             dados.speed, dados.rpm, dados.gear...
+
+Classes planejadas (mapeiam um bloco cada):
+
+  class PhysicsData(ctypes.Structure):
+      speed: c_float
+      rpm: c_float
+      gear: c_int
+      brake: c_float
+      throttle: c_float
+      tyre_temp: c_float * 4   # FL, FR, RL, RR
+
+  class GraphicsData(ctypes.Structure):
+      current_lap: c_int
+      last_lap_time: c_float
+      best_lap_time: c_float
+      session_status: c_wchar * 33
+
+  class StaticData(ctypes.Structure):
+      car_model: c_wchar * 33
+      track: c_wchar * 33
+      max_rpm: c_float
+
+Strings no AC são sempre tamanho fixo (ex: 33 chars), preenchidas com \0.
+Python lê os 33 chars e ignora os nulos automaticamente.
+A ordem dos _fields_ deve ser IDÊNTICA à struct original do AC — qualquer
+inversão gera dados silenciosamente errados (sem erro, sem aviso).
+
+O que o desenvolvedor já aprendeu neste projeto:
+- ctypes: Structure, _fields_, tipos (c_float, c_int, c_wchar), arrays, from_buffer_copy()
+- mmap: open() + mmap.mmap() + fileno() + ACCESS_READ + memoria[:]
+- struct.pack() para simular bytes falsos em testes sem o jogo aberto
+
+Próximo passo na Fase 1:
+- Montar a classe TelemetryReader que junta ctypes + mmap
+- Adicionar threading para leitura em loop sem travar a interface
+
+================================================================================
+6. ESTADO ATUAL DO REPOSITÓRIO
+================================================================================
+
+Pasta: /home/home/Documentos/Desenvolvimento/raceCoach/
+- Ainda sem estrutura de pastas definida no código.
+- Existe um venv em raceCoach/raceCoach/
+- Arquivos soltos de experimentos iniciais (001.py, 002.py, 003.py, overlay.py)
+- Nenhuma classe de produção implementada ainda.
+- O projeto está no início absoluto da Fase 1.
+
+================================================================================
+7. VISÃO DO PRODUTO FINAL (referência de longo prazo)
+================================================================================
+
+Overlay em tempo real sobre o jogo:
+
+      214 km/h
+     +0.132
+  Brake    ████░░░░
+  Throttle ████████
+
+Janela principal (fora do jogo):
+
+  ┌────────────────────┐
+  │ Sessão Atual       │
+  ├────────────────────┤
+  │ Vel. Máx: 214      │
+  │ Vel. Média: 138    │
+  │ Melhor Volta       │
+  │ 1:42.311           │
+  └────────────────────┘
+
+Quando a IA estiver integrada, após cada sessão:
+
+  RaceCoach → SQLite → Histórico → Qwen Local
+  Usuário clica "Analisar Sessão"
+  IA responde: "Você perdeu 0,4s na Curva 7. Está freando em média 11 metros
+  antes da sua melhor volta. A temperatura do pneu dianteiro esquerdo ficou
+  acima da janela ideal durante 60% da sessão."
+
+Distribuição futura: AppImage Linux (pyinstaller ou linuxdeploy).
+
+================================================================================
+FIM DO DOCUMENTO — Atualizado em: 2026-06-16
+================================================================================

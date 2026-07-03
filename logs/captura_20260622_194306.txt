@@ -1,0 +1,32 @@
+============================================================
+  RACECOACH — SESSAO DE CAPTURA DE DADOS
+  Inicio: 22/06/2026 19:43:06
+============================================================
+
+
+============================================================
+  RESUMO DA SESSAO
+============================================================
+
+Duracao:                  0m 10s
+Total de pacotes:         0
+Taxa media:               0.0 pkt/s
+
+--- PERFORMANCE ---
+Velocidade maxima:        0.0 km/h
+RPM maximo:               0
+Throttle maximo:          0.0%
+Freio maximo:             0.0%
+G-Force lateral max:      0.00 G
+G-Force longitudinal max: 0.00 G
+
+--- TEMPOS DE VOLTA ---
+Ultima volta:             --:--.---
+Melhor volta:             --:--.---
+
+--- CAMPOS CONFIRMADOS COMO FUNCIONAIS ---
+
+--- CAMPOS QUE RETORNARAM NULL (nao disponivel ou nao suportado) ---
+
+Encerrado em: 22/06/2026 19:43:16
+============================================================

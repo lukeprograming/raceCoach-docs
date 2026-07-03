@@ -1,0 +1,296 @@
+================================================================================
+  RACECOACH — DOCUMENTAÇÃO DA SESSÃO 22/06/2026
+  Objetivo: Captura completa de dados do Assetto Corsa para validação
+================================================================================
+
+O QUE FOI FEITO HOJE
+-------------------------------------------------------------------------------
+Três arquivos foram alterados ou criados com um único objetivo: abrir o jogo,
+capturar TUDO que conseguimos ler via API do AC e gravar em um log para saber
+exatamente quais dados estão disponíveis antes de construir o HUD final.
+
+Arquivos modificados:
+  - RaceCoach.py      (sender que roda DENTRO do jogo — expandido)
+  - mock_sender.py    (simulador local — atualizado para o novo formato)
+
+Arquivos criados:
+  - data_logger.py    (receptor que grava o log — NOVO)
+  - logs/             (pasta criada automaticamente pelo data_logger.py)
+
+
+================================================================================
+  ARQUIVO 1: RaceCoach.py  (o plugin que roda DENTRO do Assetto Corsa)
+================================================================================
+
+Localização no jogo:
+  SteamLibrary/steamapps/common/assettocorsa/apps/python/RaceCoach/RaceCoach.py
+
+O QUE MUDOU em relação à versão anterior:
+  Antes enviava apenas: speed, rpm, gear, throttle, brake (5 campos)
+  Agora envia 22 campos divididos em categorias.
+
+HELPER FUNCTIONS adicionadas:
+  _cs(car_id, key)   — lê um valor do AC com acsys.CS.xxx sem travar o jogo
+  _fn(fn, *args)     — chama funções ac.xxx() sem travar o jogo
+
+  Ambas envolvem tudo em try/except e retornam None se o campo não existir.
+  Isso é CRÍTICO dentro do AC: qualquer exceção não tratada em acUpdate()
+  pode derrubar toda a sessão no jogo (CTD — Crash to Desktop).
+
+CAMPOS ENVIADOS (por categoria):
+
+  MOVIMENTO
+    speed   → ac.getCarState(0, acsys.CS.SpeedKMH)
+              Velocidade em km/h. Float. Ex: 187.4
+    gear    → ac.getCarState(0, acsys.CS.Gear)
+              Marcha atual. Int. 0=Ré, 1=Neutro, 2=1ª, 3=2ª...
+    rpm     → ac.getCarState(0, acsys.CS.RPM)
+              Rotações por minuto. Float. Ex: 7200.0
+
+  PEDAIS
+    throttle → ac.getCarState(0, acsys.CS.Gas)
+               Acelerador. Float 0.0 a 1.0 (0% a 100%)
+    brake    → ac.getCarState(0, acsys.CS.Brake)
+               Freio. Float 0.0 a 1.0
+    clutch   → ac.getCarState(0, acsys.CS.Clutch)
+               Embreagem. Float 0.0 a 1.0
+               ATENÇÃO: pode retornar None em alguns carros/versões
+
+  DIREÇÃO E POSIÇÃO NA PISTA
+    steer   → ac.getCarState(0, acsys.CS.Steer)
+              Ângulo do volante em graus. Float. Ex: -34.5 (esquerda)
+    heading → ac.getCarState(0, acsys.CS.HeadingAngle)
+              Direção do carro no mapa em radianos.
+    spline  → ac.getCarState(0, acsys.CS.NormalizedSplinePosition)
+              Posição na pista de 0.0 (largada) a 1.0 (final da volta).
+              Útil para saber onde o carro está sem coordenadas absolutas.
+
+  MOTOR
+    turbo → ac.getCarState(0, acsys.CS.TurboBoost)
+            Pressão do turbo em bar. 0.0 em carros sem turbo.
+    fuel  → ac.getCarState(0, acsys.CS.Fuel)
+            Combustível restante em litros. Float.
+
+  FÍSICA (vetores — retornam listas de 3 valores [X, Y, Z])
+    accel_g  → ac.getCarState(0, acsys.CS.AccG)
+               Forças G. Lista [lateral, vertical, longitudinal]
+               Ex: [-1.8, 1.0, 0.3] = 1.8G lateral esquerda
+    velocity → ac.getCarState(0, acsys.CS.Velocity)
+               Vetor velocidade em m/s. [X, Y, Z]
+
+  PNEUS (retornam listas de 4 valores [FL, FR, RL, RR])
+    tyre_temp_core → ac.getCarState(0, acsys.CS.TyreCoreTemperature)
+                     Temperatura interna dos pneus em °C.
+                     Ex: [85.2, 87.1, 78.4, 79.0]
+    tyre_slip      → ac.getCarState(0, acsys.CS.Slip)
+                     Escorregamento dos pneus. Float por roda.
+    suspension     → ac.getCarState(0, acsys.CS.SuspensionTravel)
+                     Curso da suspensão por roda em metros.
+
+  TEMPOS DE VOLTA
+    last_lap_ms → ac.getLastLap(0)
+                  Tempo da última volta em milissegundos.
+                  Ex: 95430 = 1:35.430
+    best_lap_ms → ac.getBestLap(0)
+                  Melhor volta da sessão em milissegundos.
+    lap_count   → ac.getLapCount(0)
+                  Número de voltas completadas.
+
+  SESSÃO
+    position    → ac.getCarLeaderboardPosition(0)
+                  Posição estática no leaderboard da sessão.
+    rt_position → ac.getCarRealTimeLeaderboardPosition(0)
+                  Posição em tempo real na corrida.
+    cars        → ac.getCarsCount()
+                  Total de carros na sessão.
+
+
+================================================================================
+  ARQUIVO 2: data_logger.py  (o receptor que roda no Linux — NOVO)
+================================================================================
+
+Este arquivo SUBSTITUI o main.py para o teste de hoje.
+Não abre overlay nenhum — só escuta, mostra no terminal e grava tudo em disco.
+
+Como rodar:
+  cd /home/home/Documentos/Desenvolvimento2/raceCoach
+  source raceCoach/bin/activate        (ativa o venv)
+  python data_logger.py
+
+O QUE ELE FAZ:
+
+  1. BIND na porta 9001 e aguarda pacotes UDP do jogo (ou do mock_sender)
+
+  2. AO RECEBER O PRIMEIRO PACOTE:
+     Grava o "Mapa de Campos" no log — lista todos os 22 campos com status
+     [OK] ou [NULL] para sabermos imediatamente o que o AC enviou de verdade.
+
+  3. A CADA 20 PACOTES (~1 segundo a 20Hz):
+     Grava uma linha de telemetria no arquivo com:
+       - Timestamp
+       - Velocidade, marcha, RPM, pedais, posição na pista, número da volta
+       - Linha extra com temperatura dos 4 pneus (se disponível)
+       - Linha extra com combustível (se disponível)
+       - Linha extra com G-Forces (se disponível)
+
+  4. DISPLAY AO VIVO NO TERMINAL:
+     Atualiza a mesma linha do terminal a cada pacote com os dados principais.
+     Não rola o terminal — mantém a leitura limpa.
+
+  5. AO PRESSIONAR Ctrl+C — RESUMO FINAL:
+     O arquivo fecha com um bloco de resumo contendo:
+       - Duração total da sessão
+       - Velocidade máxima, RPM máximo, máximo de pedais
+       - G-Force lateral e longitudinal máximas
+       - Última volta e melhor volta formatadas (M:SS.mmm)
+       - Lista final de campos OK vs campos NULL
+
+ONDE O LOG É SALVO:
+  /home/home/Documentos/Desenvolvimento2/raceCoach/logs/
+  Nome do arquivo: captura_YYYYMMDD_HHMMSS.txt
+  Ex: captura_20260622_143025.txt
+
+ESTRUTURA DO ARQUIVO DE LOG:
+  ========================================
+    MAPA DE CAMPOS (primeiro pacote)      ← aparece assim que os dados chegam
+  ========================================
+    [OK]   speed                : 187.4
+    [OK]   gear                 : 4
+    [NULL] clutch               : None    ← campo não suportado por esse carro/versão
+    ...
+
+  ========================================
+    LINHA DO TEMPO
+  ========================================
+    [14:30:25] pkt#  200  Speed: 187.4km/h  G4  RPM:  7200  T: 95.0%  B:  0.0%
+               Pneus °C  FL: 85.2  FR: 87.1  RL: 78.4  RR: 79.0
+               Combustivel: 48.75 L
+               G-Forces  Lat:-1.80  Vert:+1.00  Long:+0.30
+    ...
+
+  ========================================
+    RESUMO DA SESSAO
+  ========================================
+    [OK]   speed
+    [OK]   rpm
+    [NULL] clutch
+    ...
+
+
+================================================================================
+  ARQUIVO 3: mock_sender.py  (simulador local — atualizado)
+================================================================================
+
+Usado para testar o data_logger SEM precisar abrir o jogo.
+Envia todos os 22 campos com valores simulados e animados.
+
+O que mudou:
+  - Antes: só speed, rpm, gear, throttle, brake (estáticos quase)
+  - Agora: todos os 22 campos com física simulada usando math.sin() para
+    criar variações realistas de velocidade, marcha, temperatura de pneus, etc.
+
+Como usar para testar sem o jogo:
+  Terminal 1: python mock_sender.py
+  Terminal 2: python data_logger.py
+
+
+================================================================================
+  COMO TESTAR COM O JOGO REAL
+================================================================================
+
+PASSO 1 — Instalar o plugin no AC
+  O arquivo RaceCoach.py precisa estar na pasta correta do AC para o jogo
+  carregá-lo automaticamente. A pasta deve ter o MESMO nome do arquivo .py:
+
+  Destino:
+    [SUA_STEAM_LIBRARY]/steamapps/common/assettocorsa/apps/python/RaceCoach/RaceCoach.py
+
+  Caminho provável no seu sistema:
+    /home/home/Documentos/SteamLibrary/steamapps/common/assettocorsa/apps/python/RaceCoach/
+
+  Criar a pasta e copiar o arquivo:
+    mkdir -p "[caminho acima]/RaceCoach"
+    cp RaceCoach.py "[caminho acima]/RaceCoach/"
+
+PASSO 2 — Ativar o app dentro do jogo
+  No Assetto Corsa:
+    Menu → Options → General → UI Modules → habilitar "RaceCoach"
+  (o nome exibido é o que foi retornado em acMain() — "RaceCoach")
+
+PASSO 3 — Rodar o logger ANTES de entrar na sessão
+  No terminal Linux:
+    cd /home/home/Documentos/Desenvolvimento2/raceCoach
+    source raceCoach/bin/activate
+    python data_logger.py
+
+PASSO 4 — Entrar em uma sessão no jogo
+  Qualquer carro, qualquer pista, modo livre ou corrida.
+  Assim que o carro aparecer na pista, os dados começam a chegar.
+
+PASSO 5 — Dirigir por alguns minutos e completar ao menos 1 volta
+  Assim o log vai ter:
+    - Dados de corrida reais
+    - Temperatura de pneus em operação
+    - Ao menos 1 registro de last_lap_ms
+    - G-forces reais nas curvas
+
+PASSO 6 — Voltar ao terminal e pressionar Ctrl+C
+  O resumo é escrito e o arquivo é salvo em logs/
+
+
+================================================================================
+  O QUE PROCURAR NO LOG (CHECKLIST DE VALIDAÇÃO)
+================================================================================
+
+Campos críticos para o HUD futuro — verifique se aparecem como [OK]:
+
+  [ ] speed            — sem isso o HUD não funciona
+  [ ] rpm              — sem isso o HUD não funciona
+  [ ] gear             — sem isso o HUD não funciona
+  [ ] throttle         — necessário para as barras de pedal
+  [ ] brake            — necessário para as barras de pedal
+  [ ] spline           — necessário para posição na pista / delta time
+  [ ] tyre_temp_core   — necessário para o módulo de pneus
+  [ ] accel_g          — necessário para G-meter
+  [ ] last_lap_ms      — necessário para tempos de volta
+  [ ] best_lap_ms      — necessário para delta ao melhor tempo
+
+Campos bonus (desejáveis mas não bloqueadores):
+  [ ] clutch           — pode ser None em carros com câmbio automático no jogo
+  [ ] steer            — ângulo do volante
+  [ ] fuel             — combustível
+  [ ] suspension       — curso da suspensão
+  [ ] tyre_slip        — escorregamento
+  [ ] rt_position      — posição em tempo real (só funciona em corrida)
+
+
+================================================================================
+  PRÓXIMOS PASSOS (após validar o log)
+================================================================================
+
+Com o mapa de campos confirmado:
+
+  1. Transparência do overlay
+     Adicionar flags Qt ao Overlay existente:
+       Qt.FramelessWindowHint
+       Qt.WindowStaysOnTopHint
+       Qt.WindowTransparentForInput
+       setAttribute(Qt.WA_TranslucentBackground, True)
+
+  2. Redesign em 3 módulos (conforme DOCUMENTO PARA AI)
+     Módulo Esquerdo:  temperatura dos 4 pneus com grade visual
+     Módulo Central:   marcha grande + velocidade + barras verticais de pedal
+     Módulo Direito:   delta time + última volta + melhor volta
+
+  3. Migração do sender para struct.pack (binário)
+     Mais eficiente que JSON, menor latência, menor uso de CPU.
+     (Planejado para fase futura — JSON atual está OK para 20Hz)
+
+  4. Histórico SQLite
+     Gravar cada volta com tempos, velocidade máxima, G-forces, etc.
+     Base para análise e coaching por IA futuramente.
+
+
+================================================================================
+  FIM DA DOCUMENTAÇÃO — 22/06/2026
+================================================================================

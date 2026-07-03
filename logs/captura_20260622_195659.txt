@@ -1,0 +1,452 @@
+============================================================
+  RACECOACH — SESSAO DE CAPTURA DE DADOS
+  Inicio: 22/06/2026 19:56:59
+============================================================
+
+=== MAPA DE CAMPOS (primeiro pacote) ===
+Total de campos recebidos: 47
+
+  [OK  ]  lap_count                : 0
+  [OK  ]  position                 : 1
+  [OK  ]  brake                    : 0.0
+  [OK  ]  sm_tyre_pressure         : [18.783828735351562, 18.587404251098633, 24.445829391479492, 24.52057456970215]
+  [OK  ]  sm_car_damage            : [0.0, 0.0, 0.0, 0.0, 0.0]
+  [OK  ]  accel_g                  : [0.01436711847782135, -0.05611702799797058, -0.14451922476291656]
+  [OK  ]  sm_drs                   : 0.0
+  [OK  ]  sm_brake_bias            : 0.5299999713897705
+  [OK  ]  sm_best_time_ms          : 0
+  [OK  ]  sm_current_time_ms       : 97248
+  [OK  ]  suspension               : [0.011983641423285007, 0.01216891873627901, 0.014915155246853828, 0.014366844668984413]
+  [OK  ]  sm_pitch                 : 0.007348708808422089
+  [OK  ]  gear                     : 4
+  [OK  ]  tyre_slip                : [0.0, 0.0, 0.0, 0.0]
+  [OK  ]  sm_is_in_pit_lane        : 0
+  [OK  ]  cars                     : 1
+  [OK  ]  sm_roll                  : 0.008878135122358799
+  [OK  ]  speed                    : 75.2550277709961
+  [OK  ]  sm_tyre_wear             : [99.57682800292969, 99.56244659423828, 99.85408782958984, 99.84634399414062]
+  [OK  ]  sm_tc                    : 0.0
+  [OK  ]  spline                   : 0.3113285303115845
+  [OK  ]  sm_distance_traveled     : 1553.5045166015625
+  [OK  ]  sm_road_temp             : 31.0
+  [OK  ]  sm_tyre_temp_outer       : [45.86796188354492, 40.833702087402344, 88.11723327636719, 81.22921752929688]
+  [OK  ]  sm_last_sector_ms        : 0
+  [OK  ]  sm_last_time_ms          : 0
+  [OK  ]  rpm                      : 3369.117919921875
+  [OK  ]  sm_session_time_left     : -99771.0625
+  [OK  ]  last_lap_ms              : 0
+  [OK  ]  sm_tyre_compound         : Slicks Medium (M)
+  [OK  ]  sm_heading               : 0.8277759552001953
+  [OK  ]  throttle                 : 0.0
+  [OK  ]  sm_fuel                  : 29.40267562866211
+  [OK  ]  steer                    : -0.3149999678134918
+  [OK  ]  clutch                   : 1.0
+  [OK  ]  sm_is_in_pit             : 0
+  [OK  ]  sm_air_temp              : 22.0
+  [OK  ]  sm_brake_temp            : [22.0, 22.0, 22.0, 22.0]
+  [OK  ]  sm_tyre_temp_inner       : [42.45523452758789, 43.68547821044922, 80.71894073486328, 88.49706268310547]
+  [OK  ]  sm_tyre_temp_middle      : [43.19633102416992, 41.34036636352539, 82.7591781616211, 83.20587921142578]
+  [OK  ]  turbo                    : 2.0686320567619987e-07
+  [OK  ]  rt_position              : 0
+  [OK  ]  best_lap_ms              : 0
+  [OK  ]  tyre_temp_core           : [37.148929595947266, 35.92127990722656, 72.53643798828125, 73.00359344482422]
+  [OK  ]  sm_sector_index          : 0
+  [OK  ]  velocity                 : [-15.386014938354492, 0.2783324718475342, 14.142720222473145]
+  [OK  ]  sm_abs                   : 0.0
+
+============================================================
+  LINHA DO TEMPO
+============================================================
+
+[19:57:00] pkt#   20  Speed:  71.2km/h  G4  RPM:  3187  T:  0.0%  B:  0.0%  Volta:0  Pista: 31.5%
+         Pneus °C  FL: 37.2  FR: 36.0  RL: 72.6  RR: 73.1
+         G-Forces  Lat:+0.01  Vert:-0.14  Long:-0.06
+
+[19:57:01] pkt#   40  Speed:  67.2km/h  G4  RPM:  2992  T:  0.0%  B:  0.0%  Volta:0  Pista: 31.9%
+         Pneus °C  FL: 37.3  FR: 36.1  RL: 72.6  RR: 73.1
+         G-Forces  Lat:+0.09  Vert:+0.01  Long:-0.08
+
+[19:57:02] pkt#   60  Speed:  72.0km/h  G4  RPM:  3316  T: 51.4%  B:  0.0%  Volta:0  Pista: 32.3%
+         Pneus °C  FL: 37.4  FR: 36.1  RL: 72.7  RR: 73.1
+         G-Forces  Lat:+0.02  Vert:+0.04  Long:+0.42
+
+[19:57:03] pkt#   80  Speed:  90.9km/h  G4  RPM:  4116  T: 14.9%  B:  0.0%  Volta:0  Pista: 32.8%
+         Pneus °C  FL: 37.4  FR: 36.2  RL: 72.7  RR: 73.2
+         G-Forces  Lat:-0.05  Vert:-0.08  Long:+0.13
+
+[19:57:04] pkt#  100  Speed:  85.6km/h  G4  RPM:  3830  T:  0.0%  B:  0.0%  Volta:0  Pista: 33.3%
+         Pneus °C  FL: 37.5  FR: 36.3  RL: 72.7  RR: 73.2
+         G-Forces  Lat:+0.26  Vert:-0.04  Long:-0.19
+
+[19:57:05] pkt#  120  Speed:  75.3km/h  G4  RPM:  3373  T:  0.0%  B:  0.0%  Volta:0  Pista: 33.8%
+         Pneus °C  FL: 37.6  FR: 36.4  RL: 72.7  RR: 73.2
+         G-Forces  Lat:+0.17  Vert:-0.13  Long:-0.16
+
+[19:57:06] pkt#  140  Speed:  70.2km/h  G4  RPM:  3146  T:  0.0%  B:  0.0%  Volta:0  Pista: 34.3%
+         Pneus °C  FL: 37.6  FR: 36.5  RL: 72.7  RR: 73.1
+         G-Forces  Lat:+0.69  Vert:-0.06  Long:-0.16
+
+[19:57:07] pkt#  160  Speed:  64.3km/h  G4  RPM:  2881  T:  0.0%  B:  0.0%  Volta:0  Pista: 34.6%
+         Pneus °C  FL: 37.6  FR: 36.6  RL: 72.6  RR: 73.1
+         G-Forces  Lat:+1.20  Vert:+0.04  Long:-0.21
+
+[19:57:08] pkt#  180  Speed:  58.2km/h  G4  RPM:  2612  T:  0.0%  B:  0.0%  Volta:0  Pista: 34.9%
+         Pneus °C  FL: 37.6  FR: 36.7  RL: 72.4  RR: 73.1
+         G-Forces  Lat:+0.83  Vert:+0.06  Long:-0.13
+
+[19:57:09] pkt#  200  Speed:  55.0km/h  G4  RPM:  2475  T:  5.9%  B:  0.0%  Volta:0  Pista: 35.3%
+         Pneus °C  FL: 37.6  FR: 36.8  RL: 72.3  RR: 73.0
+         G-Forces  Lat:+0.60  Vert:-0.02  Long:-0.04
+
+[19:57:10] pkt#  220  Speed:  55.6km/h  G4  RPM:  2551  T: 55.3%  B:  0.0%  Volta:0  Pista: 35.6%
+         Pneus °C  FL: 37.6  FR: 36.8  RL: 72.2  RR: 72.9
+         G-Forces  Lat:-0.01  Vert:-0.07  Long:+0.27
+
+[19:57:11] pkt#  240  Speed:  73.4km/h  G4  RPM:  3404  T: 76.9%  B:  0.0%  Volta:0  Pista: 36.0%
+         Pneus °C  FL: 37.6  FR: 36.9  RL: 72.0  RR: 72.8
+         G-Forces  Lat:+0.36  Vert:+0.00  Long:+0.58
+
+[19:57:12] pkt#  260  Speed:  93.8km/h  G4  RPM:  4330  T:100.0%  B:  0.0%  Volta:0  Pista: 36.5%
+         Pneus °C  FL: 37.6  FR: 36.9  RL: 72.0  RR: 72.8
+         G-Forces  Lat:+0.16  Vert:-0.03  Long:+0.55
+
+[19:57:13] pkt#  280  Speed: 112.6km/h  G4  RPM:  5188  T:100.0%  B:  0.0%  Volta:0  Pista: 37.1%
+         Pneus °C  FL: 37.7  FR: 37.0  RL: 71.9  RR: 72.8
+         G-Forces  Lat:+0.13  Vert:+0.01  Long:+0.49
+
+[19:57:14] pkt#  300  Speed: 129.2km/h  G4  RPM:  5920  T:100.0%  B:  0.0%  Volta:0  Pista: 37.8%
+         Pneus °C  FL: 37.8  FR: 37.2  RL: 72.0  RR: 72.8
+         G-Forces  Lat:-0.06  Vert:+0.05  Long:+0.46
+
+[19:57:15] pkt#  320  Speed: 140.4km/h  G5  RPM:  5310  T:100.0%  B:  0.0%  Volta:0  Pista: 38.6%
+         Pneus °C  FL: 38.0  FR: 37.3  RL: 72.0  RR: 72.9
+         G-Forces  Lat:-0.03  Vert:-0.06  Long:+0.36
+
+[19:57:16] pkt#  340  Speed: 152.4km/h  G5  RPM:  5749  T:100.0%  B:  0.0%  Volta:0  Pista: 39.5%
+         Pneus °C  FL: 38.2  FR: 37.5  RL: 72.1  RR: 73.0
+         G-Forces  Lat:-0.00  Vert:+0.06  Long:+0.34
+
+[19:57:17] pkt#  360  Speed: 163.1km/h  G5  RPM:  6149  T:100.0%  B:  0.0%  Volta:0  Pista: 40.4%
+         Pneus °C  FL: 38.4  FR: 37.8  RL: 72.3  RR: 73.1
+         G-Forces  Lat:-0.00  Vert:-0.07  Long:+0.24
+
+[19:57:18] pkt#  380  Speed: 168.7km/h  G6  RPM:  5396  T:100.0%  B:  0.0%  Volta:0  Pista: 41.4%
+         Pneus °C  FL: 38.8  FR: 38.1  RL: 72.5  RR: 73.3
+         G-Forces  Lat:-0.24  Vert:+0.06  Long:+0.18
+
+[19:57:19] pkt#  400  Speed: 175.1km/h  G6  RPM:  5601  T:100.0%  B:  0.0%  Volta:0  Pista: 42.4%
+         Pneus °C  FL: 39.1  FR: 38.3  RL: 72.7  RR: 73.5
+         G-Forces  Lat:-0.22  Vert:+0.06  Long:+0.16
+
+[19:57:20] pkt#  420  Speed: 180.9km/h  G6  RPM:  5805  T:100.0%  B:  0.0%  Volta:0  Pista: 43.4%
+         Pneus °C  FL: 39.5  FR: 38.5  RL: 72.9  RR: 73.6
+         G-Forces  Lat:-0.74  Vert:-0.02  Long:+0.17
+
+[19:57:21] pkt#  440  Speed: 184.4km/h  G7  RPM:  4932  T:100.0%  B:  0.0%  Volta:0  Pista: 44.5%
+         Pneus °C  FL: 39.8  FR: 38.6  RL: 73.0  RR: 73.6
+         G-Forces  Lat:-0.54  Vert:-0.18  Long:+0.23
+
+[19:57:22] pkt#  460  Speed: 166.2km/h  G1  RPM:  6210  T: 70.0%  B: 29.3%  Volta:0  Pista: 45.5%
+         Pneus °C  FL: 40.2  FR: 38.9  RL: 73.2  RR: 73.7
+         G-Forces  Lat:+0.24  Vert:+0.09  Long:-0.89
+
+[19:57:23] pkt#  480  Speed: 145.0km/h  G4  RPM:  6443  T:  0.0%  B:  7.4%  Volta:0  Pista: 46.4%
+         Pneus °C  FL: 40.4  FR: 39.3  RL: 73.2  RR: 73.8
+         G-Forces  Lat:+0.89  Vert:-0.01  Long:-0.41
+
+[19:57:24] pkt#  500  Speed: 128.3km/h  G4  RPM:  5726  T:  0.0%  B:  0.0%  Volta:0  Pista: 47.2%
+         Pneus °C  FL: 40.5  FR: 39.8  RL: 73.1  RR: 73.8
+         G-Forces  Lat:+1.54  Vert:+0.23  Long:-0.33
+
+[19:57:25] pkt#  520  Speed: 122.3km/h  G4  RPM:  5606  T: 53.3%  B:  0.0%  Volta:0  Pista: 47.9%
+         Pneus °C  FL: 40.5  FR: 40.2  RL: 73.0  RR: 73.9
+         G-Forces  Lat:+1.56  Vert:+0.08  Long:+0.35
+
+[19:57:26] pkt#  540  Speed: 135.3km/h  G4  RPM:  6205  T: 91.0%  B:  0.0%  Volta:0  Pista: 48.7%
+         Pneus °C  FL: 40.5  FR: 40.6  RL: 72.9  RR: 74.0
+         G-Forces  Lat:+1.02  Vert:-0.04  Long:+0.37
+
+[19:57:27] pkt#  560  Speed: 143.8km/h  G5  RPM:  5406  T:100.0%  B:  0.0%  Volta:0  Pista: 49.5%
+         Pneus °C  FL: 40.6  FR: 40.9  RL: 72.8  RR: 74.1
+         G-Forces  Lat:+0.50  Vert:+0.07  Long:+0.32
+
+[19:57:28] pkt#  580  Speed: 156.9km/h  G5  RPM:  5937  T:100.0%  B:  0.0%  Volta:0  Pista: 50.4%
+         Pneus °C  FL: 40.7  FR: 41.3  RL: 72.8  RR: 74.2
+         G-Forces  Lat:+1.12  Vert:-0.09  Long:+0.39
+
+[19:57:29] pkt#  600  Speed: 168.1km/h  G5  RPM:  6348  T:100.0%  B:  0.0%  Volta:0  Pista: 51.3%
+         Pneus °C  FL: 40.8  FR: 41.8  RL: 72.8  RR: 74.4
+         G-Forces  Lat:+1.09  Vert:-0.02  Long:+0.25
+
+[19:57:31] pkt#  620  Speed: 176.0km/h  G6  RPM:  5633  T:100.0%  B:  0.0%  Volta:0  Pista: 52.3%
+         Pneus °C  FL: 40.8  FR: 42.3  RL: 72.8  RR: 74.6
+         G-Forces  Lat:+0.01  Vert:+0.19  Long:+0.36
+
+[19:57:32] pkt#  640  Speed: 186.4km/h  G6  RPM:  5950  T:100.0%  B:  0.0%  Volta:0  Pista: 53.4%
+         Pneus °C  FL: 41.2  FR: 42.8  RL: 73.1  RR: 74.9
+         G-Forces  Lat:-0.15  Vert:+0.32  Long:+0.30
+
+[19:57:33] pkt#  660  Speed: 192.2km/h  G7  RPM:  5076  T: 11.4%  B:  0.0%  Volta:0  Pista: 54.5%
+         Pneus °C  FL: 41.7  FR: 43.1  RL: 73.3  RR: 75.1
+         G-Forces  Lat:-0.70  Vert:+0.06  Long:-0.09
+
+[19:57:34] pkt#  680  Speed: 174.6km/h  G6  RPM:  5467  T:  7.1%  B: 18.8%  Volta:0  Pista: 55.6%
+         Pneus °C  FL: 42.4  FR: 43.4  RL: 73.6  RR: 75.1
+         G-Forces  Lat:-1.68  Vert:+0.22  Long:-0.45
+
+[19:57:35] pkt#  700  Speed: 150.0km/h  G5  RPM:  5505  T:  6.3%  B: 21.0%  Volta:0  Pista: 56.5%
+         Pneus °C  FL: 43.1  FR: 43.5  RL: 73.8  RR: 75.1
+         G-Forces  Lat:-1.41  Vert:+0.27  Long:-0.67
+
+[19:57:36] pkt#  720  Speed: 125.1km/h  G4  RPM:  5529  T:  5.5%  B: 35.2%  Volta:0  Pista: 57.3%
+         Pneus °C  FL: 43.6  FR: 43.7  RL: 73.9  RR: 75.0
+         G-Forces  Lat:-0.89  Vert:+0.17  Long:-0.89
+
+[19:57:37] pkt#  740  Speed:  98.6km/h  G4  RPM:  4446  T:  7.8%  B:  0.0%  Volta:0  Pista: 58.0%
+         Pneus °C  FL: 44.0  FR: 43.9  RL: 73.8  RR: 74.9
+         G-Forces  Lat:-1.70  Vert:+0.20  Long:-0.19
+
+[19:57:38] pkt#  760  Speed:  91.2km/h  G4  RPM:  4159  T: 17.6%  B:  0.0%  Volta:0  Pista: 58.5%
+         Pneus °C  FL: 44.3  FR: 44.0  RL: 73.9  RR: 74.7
+         G-Forces  Lat:-1.43  Vert:+0.01  Long:-0.07
+
+[19:57:39] pkt#  780  Speed: 100.9km/h  G4  RPM:  4651  T: 77.3%  B:  0.0%  Volta:0  Pista: 59.1%
+         Pneus °C  FL: 44.6  FR: 44.1  RL: 73.9  RR: 74.5
+         G-Forces  Lat:+0.27  Vert:+0.19  Long:+0.37
+
+[19:57:40] pkt#  800  Speed: 115.7km/h  G4  RPM:  5357  T: 99.2%  B:  0.0%  Volta:0  Pista: 59.7%
+         Pneus °C  FL: 44.7  FR: 44.3  RL: 73.8  RR: 74.5
+         G-Forces  Lat:+0.79  Vert:-0.28  Long:+0.49
+
+[19:57:41] pkt#  820  Speed: 130.3km/h  G4  RPM:  6003  T:100.0%  B:  0.0%  Volta:0  Pista: 60.4%
+         Pneus °C  FL: 44.8  FR: 44.6  RL: 73.7  RR: 74.5
+         G-Forces  Lat:+0.34  Vert:-0.19  Long:+0.36
+
+[19:57:42] pkt#  840  Speed: 142.3km/h  G4  RPM:  6485  T:100.0%  B:  0.0%  Volta:0  Pista: 61.2%
+         Pneus °C  FL: 45.0  FR: 44.8  RL: 73.8  RR: 74.5
+         G-Forces  Lat:-0.11  Vert:-0.03  Long:+0.24
+
+[19:57:43] pkt#  860  Speed: 147.4km/h  G5  RPM:  5564  T:100.0%  B:  0.0%  Volta:0  Pista: 62.1%
+         Pneus °C  FL: 45.3  FR: 45.0  RL: 73.8  RR: 74.5
+         G-Forces  Lat:-0.12  Vert:-0.01  Long:+0.32
+
+[19:57:44] pkt#  880  Speed: 158.8km/h  G5  RPM:  5993  T:100.0%  B:  0.0%  Volta:0  Pista: 63.0%
+         Pneus °C  FL: 45.6  FR: 45.2  RL: 73.9  RR: 74.6
+         G-Forces  Lat:-0.03  Vert:-0.03  Long:+0.26
+
+[19:57:45] pkt#  900  Speed: 165.7km/h  G6  RPM:  5312  T:100.0%  B:  0.0%  Volta:0  Pista: 63.9%
+         Pneus °C  FL: 45.9  FR: 45.5  RL: 74.0  RR: 74.7
+         G-Forces  Lat:+0.02  Vert:+0.02  Long:+0.25
+
+[19:57:46] pkt#  920  Speed: 173.7km/h  G6  RPM:  5583  T:100.0%  B:  0.0%  Volta:0  Pista: 64.9%
+         Pneus °C  FL: 46.2  FR: 45.8  RL: 74.1  RR: 74.7
+         G-Forces  Lat:-0.05  Vert:-0.14  Long:+0.23
+
+[19:57:47] pkt#  940  Speed: 172.0km/h  G7  RPM:  4490  T:  0.0%  B: 30.7%  Volta:0  Pista: 65.9%
+         Pneus °C  FL: 46.5  FR: 46.1  RL: 74.2  RR: 74.8
+         G-Forces  Lat:+0.04  Vert:+0.17  Long:-0.91
+
+[19:57:48] pkt#  960  Speed: 132.6km/h  G5  RPM:  4842  T:  0.0%  B: 37.3%  Volta:0  Pista: 66.8%
+         Pneus °C  FL: 46.8  FR: 46.4  RL: 74.2  RR: 74.7
+         G-Forces  Lat:+0.02  Vert:+0.03  Long:-1.04
+
+[19:57:49] pkt#  980  Speed: 104.6km/h  G4  RPM:  4625  T:  0.0%  B: 29.8%  Volta:0  Pista: 67.5%
+         Pneus °C  FL: 47.1  FR: 46.6  RL: 74.1  RR: 74.6
+         G-Forces  Lat:-0.34  Vert:+0.16  Long:-0.77
+
+[19:57:50] pkt# 1000  Speed:  94.8km/h  G4  RPM:  4247  T:  3.5%  B:  0.0%  Volta:0  Pista: 68.1%
+         Pneus °C  FL: 47.2  FR: 46.7  RL: 74.0  RR: 74.4
+         G-Forces  Lat:-1.00  Vert:-0.04  Long:-0.14
+
+[19:57:51] pkt# 1020  Speed:  87.7km/h  G4  RPM:  3920  T:  4.3%  B:  0.0%  Volta:0  Pista: 68.6%
+         Pneus °C  FL: 47.4  FR: 46.7  RL: 73.9  RR: 74.1
+         G-Forces  Lat:-0.71  Vert:-0.17  Long:-0.09
+
+[19:57:52] pkt# 1040  Speed:  82.9km/h  G4  RPM:  3668  T:  0.0%  B:  0.0%  Volta:0  Pista: 69.1%
+         Pneus °C  FL: 47.5  FR: 46.8  RL: 73.7  RR: 74.0
+         G-Forces  Lat:+2.31  Vert:+0.76  Long:-0.34
+
+[19:57:53] pkt# 1060  Speed:  84.8km/h  G4  RPM:  3940  T: 63.9%  B:  0.0%  Volta:0  Pista: 69.6%
+         Pneus °C  FL: 47.5  FR: 47.0  RL: 73.5  RR: 73.8
+         G-Forces  Lat:+1.25  Vert:+0.04  Long:+0.44
+
+[19:57:54] pkt# 1080  Speed: 105.1km/h  G4  RPM:  4848  T:100.0%  B:  0.0%  Volta:0  Pista: 70.1%
+         Pneus °C  FL: 47.6  FR: 47.1  RL: 73.3  RR: 73.7
+         G-Forces  Lat:-0.18  Vert:+0.03  Long:+0.55
+
+[19:57:55] pkt# 1100  Speed: 121.4km/h  G5  RPM:  4603  T:100.0%  B:  0.0%  Volta:0  Pista: 70.8%
+         Pneus °C  FL: 47.7  FR: 47.2  RL: 73.2  RR: 73.6
+         G-Forces  Lat:+0.44  Vert:+0.06  Long:+0.38
+
+[19:57:56] pkt# 1120  Speed: 137.2km/h  G5  RPM:  5183  T:100.0%  B:  0.0%  Volta:0  Pista: 71.6%
+         Pneus °C  FL: 47.8  FR: 47.4  RL: 73.2  RR: 73.6
+         G-Forces  Lat:-0.02  Vert:+0.12  Long:+0.38
+
+[19:57:57] pkt# 1140  Speed: 148.2km/h  G6  RPM:  4757  T:100.0%  B:  0.0%  Volta:0  Pista: 72.4%
+         Pneus °C  FL: 47.9  FR: 47.6  RL: 73.2  RR: 73.5
+         G-Forces  Lat:+0.25  Vert:-0.08  Long:+0.31
+
+[19:57:58] pkt# 1160  Speed: 159.7km/h  G6  RPM:  5139  T:100.0%  B:  0.0%  Volta:0  Pista: 73.3%
+         Pneus °C  FL: 48.1  FR: 47.9  RL: 73.2  RR: 73.6
+         G-Forces  Lat:+0.34  Vert:-0.23  Long:+0.26
+
+[19:57:59] pkt# 1180  Speed: 167.1km/h  G7  RPM:  4474  T:100.0%  B:  0.0%  Volta:0  Pista: 74.3%
+         Pneus °C  FL: 48.2  FR: 48.2  RL: 73.2  RR: 73.6
+         G-Forces  Lat:+0.34  Vert:-0.09  Long:+0.28
+
+[19:58:00] pkt# 1200  Speed: 175.4km/h  G7  RPM:  4686  T:100.0%  B:  0.0%  Volta:0  Pista: 75.3%
+         Pneus °C  FL: 48.4  FR: 48.5  RL: 73.3  RR: 73.7
+         G-Forces  Lat:+0.32  Vert:+0.15  Long:+0.19
+
+[19:58:01] pkt# 1220  Speed: 182.8km/h  G7  RPM:  4890  T:100.0%  B:  0.0%  Volta:0  Pista: 76.3%
+         Pneus °C  FL: 48.6  FR: 48.9  RL: 73.3  RR: 73.9
+         G-Forces  Lat:+0.28  Vert:-0.03  Long:+0.20
+
+[19:58:02] pkt# 1240  Speed: 189.7km/h  G7  RPM:  5063  T:100.0%  B:  0.0%  Volta:0  Pista: 77.4%
+         Pneus °C  FL: 48.9  FR: 49.2  RL: 73.4  RR: 74.0
+         G-Forces  Lat:+0.04  Vert:+0.13  Long:+0.19
+
+[19:58:03] pkt# 1260  Speed: 196.3km/h  G7  RPM:  5246  T:100.0%  B:  0.0%  Volta:0  Pista: 78.5%
+         Pneus °C  FL: 49.1  FR: 49.5  RL: 73.5  RR: 74.1
+         G-Forces  Lat:-0.07  Vert:-0.19  Long:+0.20
+
+[19:58:04] pkt# 1280  Speed: 202.3km/h  G7  RPM:  5409  T:100.0%  B:  0.0%  Volta:0  Pista: 79.7%
+         Pneus °C  FL: 49.5  FR: 49.7  RL: 73.7  RR: 74.2
+         G-Forces  Lat:-1.09  Vert:-0.09  Long:+0.18
+
+[19:58:05] pkt# 1300  Speed: 202.4km/h  G7  RPM:  5314  T:  0.0%  B:  0.0%  Volta:0  Pista: 80.9%
+         Pneus °C  FL: 50.2  FR: 49.7  RL: 74.1  RR: 74.2
+         G-Forces  Lat:-1.34  Vert:-0.12  Long:-0.37
+
+[19:58:06] pkt# 1320  Speed: 174.5km/h  G6  RPM:  5397  T:  0.0%  B: 37.8%  Volta:0  Pista: 82.0%
+         Pneus °C  FL: 50.7  FR: 50.0  RL: 74.2  RR: 74.3
+         G-Forces  Lat:-0.38  Vert:-0.04  Long:-1.01
+
+[19:58:07] pkt# 1340  Speed: 140.1km/h  G4  RPM:  6170  T:  0.0%  B: 36.7%  Volta:0  Pista: 82.9%
+         Pneus °C  FL: 51.0  FR: 50.3  RL: 74.2  RR: 74.2
+         G-Forces  Lat:+0.02  Vert:-0.00  Long:-0.86
+
+[19:58:08] pkt# 1360  Speed:  96.3km/h  G4  RPM:  4210  T:  0.0%  B: 43.3%  Volta:0  Pista: 83.6%
+         Pneus °C  FL: 51.2  FR: 50.5  RL: 74.0  RR: 74.0
+         G-Forces  Lat:+0.84  Vert:+0.10  Long:-1.13
+
+[19:58:09] pkt# 1380  Speed:  90.6km/h  G4  RPM:  4091  T: 17.6%  B:  0.0%  Volta:0  Pista: 84.1%
+         Pneus °C  FL: 51.2  FR: 50.7  RL: 73.7  RR: 73.9
+         G-Forces  Lat:+1.29  Vert:-0.03  Long:+0.09
+
+[19:58:10] pkt# 1400  Speed:  99.1km/h  G4  RPM:  4598  T: 62.7%  B:  0.0%  Volta:0  Pista: 84.7%
+         Pneus °C  FL: 51.1  FR: 50.9  RL: 73.5  RR: 73.8
+         G-Forces  Lat:+1.42  Vert:+0.13  Long:+0.38
+
+[19:58:12] pkt# 1420  Speed: 113.3km/h  G4  RPM:  5250  T: 64.7%  B:  0.0%  Volta:0  Pista: 85.3%
+         Pneus °C  FL: 51.1  FR: 51.1  RL: 73.3  RR: 73.7
+         G-Forces  Lat:+0.92  Vert:+0.16  Long:+0.28
+
+[19:58:13] pkt# 1440  Speed: 123.5km/h  G4  RPM:  5854  T: 31.8%  B:  0.0%  Volta:0  Pista: 86.0%
+         Pneus °C  FL: 51.1  FR: 51.4  RL: 73.2  RR: 73.7
+         G-Forces  Lat:+1.01  Vert:+0.14  Long:+0.46
+
+[19:58:14] pkt# 1460  Speed: 125.7km/h  G4  RPM:  5896  T: 30.2%  B:  0.0%  Volta:0  Pista: 86.7%
+         Pneus °C  FL: 51.2  FR: 51.6  RL: 73.2  RR: 73.7
+         G-Forces  Lat:+1.71  Vert:+0.16  Long:+0.12
+
+[19:58:15] pkt# 1480  Speed: 118.8km/h  G4  RPM:  5404  T:  0.0%  B:  0.0%  Volta:0  Pista: 87.3%
+         Pneus °C  FL: 51.1  FR: 51.9  RL: 73.0  RR: 73.7
+         G-Forces  Lat:+0.45  Vert:-0.63  Long:-1.16
+
+[19:58:16] pkt# 1500  Speed:  75.7km/h  G4  RPM:  3348  T:  0.0%  B:  0.0%  Volta:0  Pista: 87.7%
+         Pneus °C  FL: 51.2  FR: 52.1  RL: 72.9  RR: 73.6
+         G-Forces  Lat:+0.81  Vert:-0.07  Long:-0.15
+
+[19:58:17] pkt# 1520  Speed:  62.2km/h  G3  RPM:  4247  T:  0.0%  B:  0.0%  Volta:0  Pista: 88.1%
+         Pneus °C  FL: 51.1  FR: 52.2  RL: 72.7  RR: 73.5
+         G-Forces  Lat:-0.14  Vert:+0.07  Long:-0.64
+
+[19:58:18] pkt# 1540  Speed:  50.7km/h  G2  RPM:  3756  T: 11.4%  B:  0.0%  Volta:0  Pista: 88.3%
+         Pneus °C  FL: 51.1  FR: 52.3  RL: 72.5  RR: 73.3
+         G-Forces  Lat:-0.87  Vert:-0.02  Long:-0.16
+
+[19:58:19] pkt# 1560  Speed:  41.3km/h  G2  RPM:  2984  T:  8.6%  B:  0.0%  Volta:0  Pista: 88.6%
+         Pneus °C  FL: 51.1  FR: 52.3  RL: 72.3  RR: 73.1
+         G-Forces  Lat:-0.05  Vert:+0.08  Long:-0.31
+
+[19:58:20] pkt# 1580  Speed:  31.1km/h  G2  RPM:  2127  T:  0.0%  B:  0.0%  Volta:0  Pista: 88.8%
+         Pneus °C  FL: 51.0  FR: 52.4  RL: 72.1  RR: 72.9
+         G-Forces  Lat:-0.02  Vert:+0.10  Long:-0.31
+
+[19:58:21] pkt# 1600  Speed:  26.0km/h  G2  RPM:  1766  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.0%
+         Pneus °C  FL: 50.9  FR: 52.4  RL: 71.9  RR: 72.7
+         G-Forces  Lat:+0.01  Vert:+0.12  Long:-0.10
+
+[19:58:22] pkt# 1620  Speed:  18.9km/h  G2  RPM:  1280  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.1%
+         Pneus °C  FL: 50.9  FR: 52.4  RL: 71.7  RR: 72.5
+         G-Forces  Lat:+0.21  Vert:-0.04  Long:-0.05
+
+[19:58:23] pkt# 1640  Speed:  18.4km/h  G2  RPM:  1257  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.2%
+         Pneus °C  FL: 50.8  FR: 52.4  RL: 71.4  RR: 72.3
+         G-Forces  Lat:+0.08  Vert:+0.01  Long:-0.06
+
+[19:58:24] pkt# 1660  Speed:  18.2km/h  G2  RPM:  1246  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.3%
+         Pneus °C  FL: 50.7  FR: 52.4  RL: 71.2  RR: 72.1
+         G-Forces  Lat:+0.06  Vert:+0.03  Long:-0.00
+
+[19:58:25] pkt# 1680  Speed:  14.4km/h  G2  RPM:  1252  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.4%
+         Pneus °C  FL: 50.6  FR: 52.3  RL: 70.9  RR: 71.8
+         G-Forces  Lat:+0.00  Vert:-0.28  Long:-0.24
+
+[19:58:26] pkt# 1700  Speed:  13.2km/h  G2  RPM:   907  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.4%
+         Pneus °C  FL: 50.5  FR: 52.3  RL: 70.6  RR: 71.5
+         G-Forces  Lat:-0.15  Vert:-0.17  Long:+0.03
+
+[19:58:27] pkt# 1720  Speed:  14.5km/h  G2  RPM:   997  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.5%
+         Pneus °C  FL: 50.4  FR: 52.2  RL: 70.3  RR: 71.3
+         G-Forces  Lat:+0.07  Vert:-0.05  Long:+0.09
+
+[19:58:28] pkt# 1740  Speed:  15.9km/h  G2  RPM:  1085  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.6%
+         Pneus °C  FL: 50.3  FR: 52.2  RL: 70.0  RR: 71.0
+         G-Forces  Lat:-0.00  Vert:-0.00  Long:+0.03
+
+[19:58:29] pkt# 1760  Speed:  17.5km/h  G2  RPM:  1193  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.6%
+         Pneus °C  FL: 50.2  FR: 52.1  RL: 69.8  RR: 70.7
+         G-Forces  Lat:+0.02  Vert:+0.00  Long:+0.08
+
+[19:58:30] pkt# 1780  Speed:  18.5km/h  G2  RPM:  1252  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.7%
+         Pneus °C  FL: 50.0  FR: 52.0  RL: 69.5  RR: 70.4
+         G-Forces  Lat:-0.02  Vert:+0.06  Long:-0.02
+
+[19:58:31] pkt# 1800  Speed:  18.3km/h  G2  RPM:  1252  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.8%
+         Pneus °C  FL: 49.9  FR: 52.0  RL: 69.1  RR: 70.1
+         G-Forces  Lat:+0.03  Vert:-0.00  Long:-0.01
+
+[19:58:32] pkt# 1820  Speed:  10.6km/h  G2  RPM:   738  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.8%
+         Pneus °C  FL: 49.8  FR: 51.9  RL: 68.8  RR: 69.8
+         G-Forces  Lat:-2.40  Vert:+0.14  Long:-1.88
+
+[19:58:33] pkt# 1840  Speed:   7.2km/h  G2  RPM:   489  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.9%
+         Pneus °C  FL: 49.6  FR: 51.8  RL: 68.5  RR: 69.5
+         G-Forces  Lat:-0.07  Vert:-0.00  Long:+0.07
+
+[19:58:34] pkt# 1860  Speed:   8.8km/h  G2  RPM:   597  T:  0.0%  B:  0.0%  Volta:0  Pista: 89.9%
+         Pneus °C  FL: 49.5  FR: 51.7  RL: 68.2  RR: 69.1
+         G-Forces  Lat:-0.07  Vert:+0.00  Long:+0.03
+
+[19:58:35] pkt# 1880  Speed:   9.4km/h  G2  RPM:   643  T:  0.0%  B:  0.0%  Volta:0  Pista: 90.0%
+         Pneus °C  FL: 49.4  FR: 51.6  RL: 67.8  RR: 68.8
+         G-Forces  Lat:-0.09  Vert:+0.00  Long:+0.04
+
+[19:58:36] pkt# 1900  Speed:  10.2km/h  G2  RPM:   698  T:  0.0%  B:  0.0%  Volta:0  Pista: 90.0%
+         Pneus °C  FL: 49.2  FR: 51.4  RL: 67.5  RR: 68.5
+         G-Forces  Lat:-0.08  Vert:+0.00  Long:+0.04
+
+[19:58:37] pkt# 1920  Speed:  11.8km/h  G2  RPM:   801  T:  0.0%  B:  0.0%  Volta:0  Pista: 90.1%
+         Pneus °C  FL: 49.0  FR: 51.3  RL: 67.1  RR: 68.1
+         G-Forces  Lat:-0.09  Vert:+0.01  Long:+0.03
+
+[19:58:38] pkt# 1940  Speed:  13.4km/h  G2  RPM:   914  T:  0.0%  B:  0.0%  Volta:0  Pista: 90.1%
+         Pneus °C  FL: 48.9  FR: 51.2  RL: 66.8  RR: 67.8
+         G-Forces  Lat:-0.08  Vert:-0.05  Long:+0.00
+
+[19:58:39] pkt# 1960  Speed:  14.2km/h  G2  RPM:   962  T:  0.0%  B:  0.0%  Volta:0  Pista: 90.1%
+         Pneus °C  FL: 48.8  FR: 51.1  RL: 66.6  RR: 67.6
+         G-Forces  Lat:-0.13  Vert:+0.14  Long:+0.05
+

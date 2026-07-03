@@ -1,0 +1,22 @@
+# Recordings/telemetria bruta (não versionado, muito grande)
+recordings/
+
+# Claude Code (configurações locais de sessão)
+.claude/
+
+# Configuração de máquina (posição da janela no monitor)
+hud_config.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDEs
+.vscode/
+.idea/
+
+# Temporários
+_gravando.mp4
+*.tmp

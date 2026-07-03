@@ -1,0 +1,314 @@
+================================================================================
+  RACECOACH — DOCUMENTAÇÃO TÉCNICA
+  v0.3: Painel de Configurações
+  v0.4: Logger de Sessão (SQLite)
+  Data: 23/06/2026
+================================================================================
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+v0.3 — PAINEL DE CONFIGURAÇÕES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ARQUIVOS MODIFICADOS:
+  launcher.py   — painel colapsável, checkboxes, persistência
+  overlay.py    — apply_settings(), container de setores
+
+
+────────────────────────────────────────────────────────────────────────────────
+1. PERSISTÊNCIA EM settings.json
+────────────────────────────────────────────────────────────────────────────────
+
+ESTRUTURA DO ARQUIVO:
+  {
+    "gmeter":  true,
+    "tyres":   true,
+    "sectors": true
+  }
+
+ONDE FICA:
+  /home/home/Documentos/Desenvolvimento2/raceCoach/settings.json
+  (mesma pasta do launcher.py — calculado com os.path.abspath(__file__))
+
+FUNÇÕES (nível de módulo em launcher.py):
+
+  _load_settings() -> dict
+    Abre o settings.json e retorna o dict.
+    Usa o padrão {**_DEFAULTS, **data}: os defaults entram primeiro,
+    depois o arquivo sobrescreve o que existir.
+    EFEITO: se uma nova chave for adicionada ao projeto no futuro
+    (ex: "delta_bar"), ela vem do _DEFAULTS automaticamente sem
+    precisar migrar o arquivo do usuário.
+    Se o arquivo não existir ou for JSON inválido, retorna os defaults.
+
+  _save_settings(cfg: dict)
+    Escreve o dict no arquivo com indent=2 (legível por humano).
+    Silencia qualquer erro de I/O — se falhar, o HUD continua
+    funcionando sem travar.
+
+POR QUE NÃO QSettings DO QT?
+  QSettings salva em formato proprietário (INI ou registro do sistema).
+  JSON é mais simples, legível, e portável entre ferramentas.
+  Para o analisador futuro (v0.5), o mesmo settings.json poderá
+  ser lido sem depender do Qt.
+
+
+────────────────────────────────────────────────────────────────────────────────
+2. PAINEL COLAPSÁVEL — LÓGICA
+────────────────────────────────────────────────────────────────────────────────
+
+O painel é um QWidget normal, adicionado ao layout do Launcher com
+hide() chamado ANTES de aparecer na tela. O Qt reserva espaço no
+layout apenas para widgets visíveis.
+
+  Botão clicado
+      │
+      ▼
+  _toggle_settings_panel()
+      ├─ se visível: hide() → texto "▾  Configurações"
+      └─ se oculto:  show() → texto "▴  Configurações"
+      └─ adjustSize()   ← força a janela recalcular altura
+
+SEM adjustSize(): a janela tem tamanho fixo e o painel ficaria
+cortado ou sobreposto. adjustSize() instrui o Qt a recalcular
+o tamanho ideal baseado no conteúdo atual visível.
+
+A janela tem setFixedWidth(300) em vez do setFixedSize(300, 210)
+anterior. Isso fixa a largura e libera a altura para crescer/encolher
+conforme o painel abre/fecha.
+
+
+────────────────────────────────────────────────────────────────────────────────
+3. FLUXO DO stateChanged
+────────────────────────────────────────────────────────────────────────────────
+
+Os três checkboxes têm o mesmo handler conectado:
+
+  cb.stateChanged.connect(self._on_settings_changed)
+
+stateChanged emite um int: 0 = desmarcado, 2 = marcado (não 1!).
+O handler NÃO recebe esse int — relê todos os checkboxes:
+
+  def _on_settings_changed(self):
+      self._settings = {
+          "gmeter":  self._cb_gmeter.isChecked(),
+          "tyres":   self._cb_tyres.isChecked(),
+          "sectors": self._cb_sectors.isChecked(),
+      }
+      _save_settings(self._settings)      # 1. persiste em disco
+      if self._hud:
+          self._hud.apply_settings(self._settings)  # 2. aplica no HUD
+
+POR QUE RELER TUDO E NÃO SÓ O QUE MUDOU?
+  Mais simples que ter um handler por checkbox.
+  Garante que o dict gerado sempre reflete o estado real de todos
+  os widgets — sem risco de dessincronização.
+
+
+────────────────────────────────────────────────────────────────────────────────
+4. apply_settings() NO HUD (overlay.py)
+────────────────────────────────────────────────────────────────────────────────
+
+  def apply_settings(self, cfg: dict):
+      self.left.setVisible(cfg.get("tyres", True))
+      self.center.grip_meter.setVisible(cfg.get("gmeter", True))
+      self.right.set_sectors_visible(cfg.get("sectors", True))
+
+PROBLEMA QUE EXISTIA:
+  Os separadores (QFrame) e o grid de setores do RightModule eram
+  variáveis locais do __init__ — sumiam depois da construção.
+  Não havia como esconder "o bloco de setores" com uma chamada só.
+
+SOLUÇÃO — container widget:
+  Um QWidget vazio (self._sector_widget) foi criado para conter
+  os dois separadores + o QGridLayout dos setores.
+  setVisible(False) nesse container esconde tudo de uma vez.
+
+  Encapsulamento: o HUD não acessa self.right._sector_widget
+  diretamente (seria violar encapsulamento). Chama o método
+  set_sectors_visible() do RightModule, que conhece seu próprio
+  estado interno.
+
+SETTINGS APLICADOS NA CRIAÇÃO DO HUD:
+  _get_or_create_hud() aplica os settings logo após criar o HUD:
+
+      self._hud = HUD()
+      self._hud.apply_settings(self._settings)   # ← crítico
+
+  Sem isso: se o usuário desmarcasse "G-meter" antes da sessão,
+  o HUD abriria com G-meter visível e só aplicaria na próxima
+  mudança de checkbox.
+
+
+================================================================================
+v0.4 — RACELOGGER (GRAVAÇÃO DE SESSÃO EM SQLite)
+================================================================================
+
+ARQUIVO NOVO:
+  race_logger.py   — classe RaceLogger (isolada, sem dependência do Qt)
+
+INTEGRADO EM:
+  launcher.py      — criação/destruição do logger no ciclo de sessão
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. POR QUE SQLite E NÃO CSV OU JSON?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  CSV: para comparar volta 3 vs volta 7, você lê o arquivo inteiro
+  e filtra em memória. Não escala.
+
+  JSON: mesmo problema, mais verboso ainda.
+
+  SQLite: uma query resolve:
+      SELECT * FROM telemetry WHERE lap = 3 ORDER BY spline
+
+  Um arquivo .db por sessão. Cada sessão é auto-contida.
+  O analisador futuro (v0.5) abre o arquivo e faz queries
+  sem depender de nenhuma outra estrutura.
+
+  Usamos sqlite3 da stdlib (não SQLAlchemy) porque não há
+  mapeamento de objetos — são só inserts em série.
+  sqlite3 é mais direto para esse caso.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. SCHEMA DO BANCO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  TABLE session
+  ┌─────────────┬──────┬───────────────────────────────────────────┐
+  │ started_at  │ TEXT │ datetime ISO (ex: 2026-06-23 20:35:44)    │
+  │ car         │ TEXT │ modelo do carro (vazio por ora)           │
+  │ track       │ TEXT │ nome da pista  (vazio por ora)            │
+  └─────────────┴──────┴───────────────────────────────────────────┘
+  (será expandida quando acpmf_static for lida — v0.x futuro)
+
+  TABLE telemetry
+  ┌──────────┬─────────┬────────────────────────────────────────────┐
+  │ lap      │ INTEGER │ volta atual                                │
+  │ spline   │ REAL    │ posição na pista 0.0–1.0                  │
+  │ time_ms  │ INTEGER │ tempo decorrido na volta em ms            │
+  │ speed    │ REAL    │ km/h                                      │
+  │ rpm      │ REAL    │ rotações por minuto                       │
+  │ gear     │ INTEGER │ marcha (0=ré, 1=neutro, 2+=1ª em diante) │
+  │ throttle │ REAL    │ acelerador 0.0–1.0                        │
+  │ brake    │ REAL    │ freio 0.0–1.0                             │
+  │ clutch   │ REAL    │ embreagem 0.0–1.0                         │
+  │ steer    │ REAL    │ ângulo do volante em graus                │
+  │ g_lat    │ REAL    │ G lateral (accel_g[0])                    │
+  │ g_long   │ REAL    │ G longitudinal (accel_g[2])               │
+  └──────────┴─────────┴────────────────────────────────────────────┘
+
+  NOTA: spline é o eixo X do analisador futuro. Plotar canais
+  contra spline (distância) e não contra tempo permite sobrepor
+  duas voltas de tempos diferentes no mesmo ponto da pista.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. PADRÃO BUFFER + FLUSH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A 20Hz o logger recebe 20 pacotes por segundo.
+
+OPÇÃO INGÊNUA — commit por pacote:
+  Cada insert faz um commit() individual.
+  Resultado: 20 commits/segundo, alto overhead de I/O.
+
+SOLUÇÃO — buffer de 20 rows:
+  record() acumula rows numa lista (self._buf).
+  A cada 20 chamadas, _flush() faz executemany() + commit() uma vez.
+  Resultado: 1 commit/segundo, mesma fidelidade dos dados.
+
+  executemany() vs execute() em loop:
+    execute() em loop faz 20 round-trips ao banco.
+    executemany() envia as 20 rows em uma instrução só.
+    Diferença de performance: ~5-10x mais rápido.
+
+FLUSH GARANTIDO NO CLOSE:
+  close() chama _flush() antes de fechar a conexão.
+  Garante que o buffer não perde os últimos pacotes
+  se a sessão terminar com menos de 20 rows pendentes.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. CICLO DE VIDA DO LOGGER NO LAUNCHER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+O UDPReceiver emite dois signals:
+  status_changed("Sessão ativa", "live")     — primeiro pacote UDP
+  status_changed("Sessão encerrada", "...")  — 6s sem pacotes
+
+O Launcher responde em _on_status():
+
+  state == "live"
+      → self._logger = RaceLogger()   ← cria arquivo .db
+      → arquivo nomeado: logs/sessao_YYYYMMDD_HHMMSS.db
+
+  state != "live"
+      → self._logger.close()          ← flush + fecha conexão
+      → self._logger = None
+
+A cada pacote UDP (_on_data):
+      → if self._logger:
+            self._logger.record(d)
+
+ORDEM GARANTIDA:
+  No UDPReceiver._loop(), status_changed é emitido ANTES de
+  data_received no mesmo pacote que ativa a sessão.
+  Então quando _on_data chama logger.record(), o logger
+  já foi criado pelo _on_status anterior. Sem race condition.
+
+FECHAMENTO SEGURO NO QUIT:
+  _quit() também chama logger.close() antes de encerrar o app,
+  cobrindo o caso do usuário fechar o launcher com sessão ativa.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. ONDE OS ARQUIVOS SÃO SALVOS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  /home/home/Documentos/Desenvolvimento2/raceCoach/logs/
+  └── sessao_20260623_203544.db
+  └── sessao_20260624_190021.db   (próxima sessão)
+  └── ...
+
+  Consulta rápida via terminal:
+    sqlite3 logs/sessao_20260623_203544.db \
+      "SELECT lap, COUNT(*), MAX(speed) FROM telemetry GROUP BY lap"
+
+  Resultado esperado:
+    1|200|187.3     ← volta 1: 200 pacotes, vel. máx 187 km/h
+    2|400|192.1
+    ...
+
+
+================================================================================
+PRÓXIMOS PASSOS — v0.5
+================================================================================
+
+  Com o .db gravado, o analisador precisará:
+
+  1. Abrir um arquivo .db (QFileDialog → caminho)
+
+  2. Listar voltas disponíveis:
+       SELECT DISTINCT lap FROM telemetry ORDER BY lap
+
+  3. Carregar canais de uma volta:
+       SELECT spline, brake, throttle, steer FROM telemetry
+       WHERE lap = ? ORDER BY spline
+
+  4. Plotar com pyqtgraph:
+       - Eixo X: spline (0.0 a 1.0, ou multiplicado pelo comprimento da pista)
+       - Eixo Y: valor do canal
+       - Cursor sincronizado entre gráficos (clica num ponto, todos os
+         gráficos mostram o valor naquela posição da pista)
+
+  Biblioteca: pyqtgraph (pip install pyqtgraph)
+  É a escolha certa para dados científicos interativos com PySide6.
+  Muito mais rápida que matplotlib para uso em tempo real.
+
+================================================================================
+  Documento gerado em 23/06/2026
+  Projeto: RaceCoach — Telemetria para Assetto Corsa no Linux
+================================================================================
